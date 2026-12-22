@@ -261,10 +261,14 @@ class AccountRepository(context: Context) {
 
     fun getAuthBaseUrl(): String = apiClient.authBaseUrl
     fun getDiaryBaseUrl(): String = apiClient.diaryBaseUrl
+    fun getKbBaseUrl(): String = apiClient.kbBaseUrl
 
-    fun setServerUrls(authUrl: String, diaryUrl: String) {
+    fun setServerUrls(authUrl: String, diaryUrl: String, kbUrl: String? = null) {
         apiClient.authBaseUrl = authUrl
         apiClient.diaryBaseUrl = diaryUrl
+        if (!kbUrl.isNullOrBlank()) {
+            apiClient.kbBaseUrl = kbUrl
+        }
     }
 
     suspend fun login(loginOrEmail: String, password: String): Result<UserAccount> = withContext(Dispatchers.IO) {
@@ -477,6 +481,79 @@ class AccountRepository(context: Context) {
         val current = _accountState.value
         if (current.isLoggedIn && current.autoSyncEnabled) {
             syncNow(localFoodCount, localProductsCount, localWaterCount)
+        }
+    }
+
+    suspend fun deleteRemoteEntry(serverEntryId: Int) {
+        if (_accountState.value.isLoggedIn) {
+            syncManager.deleteEntryOnServer(serverEntryId)
+        }
+    }
+
+    suspend fun updateRemoteEntry(
+        serverEntryId: Int,
+        title: String,
+        weightGrams: Float,
+        calories: Float,
+        proteins: Float,
+        fats: Float,
+        carbs: Float
+    ) {
+        if (_accountState.value.isLoggedIn) {
+            syncManager.updateEntryOnServer(serverEntryId, title, weightGrams, calories, proteins, fats, carbs)
+        }
+    }
+
+    suspend fun updateRemoteProduct(
+        serverProductId: Int,
+        name: String,
+        desc: String?,
+        productType: String,
+        calories: Float,
+        proteins: Float,
+        fats: Float,
+        carbs: Float
+    ) {
+        if (_accountState.value.isLoggedIn) {
+            syncManager.updateProductOnServer(serverProductId, name, desc, productType, calories, proteins, fats, carbs)
+        }
+    }
+
+    suspend fun deleteRemoteProduct(serverProductId: Int) {
+        if (_accountState.value.isLoggedIn) {
+            syncManager.deleteProductOnServer(serverProductId)
+        }
+    }
+
+    suspend fun saveRemoteWeight(date: String, weightKg: Float): Boolean {
+        return if (_accountState.value.isLoggedIn) {
+            syncManager.saveWeightOnServer(date, weightKg)
+        } else {
+            false
+        }
+    }
+
+    suspend fun fetchServerAdvice(date: String?): List<com.example.data.api.tether.RecommendationItemDto> {
+        return if (_accountState.value.isLoggedIn) {
+            syncManager.fetchServerAdvice(date)
+        } else {
+            emptyList()
+        }
+    }
+
+    suspend fun fetchKbArticles(
+        page: Int = 1,
+        pageSize: Int = 10,
+        category: String? = null,
+        block: String? = null,
+        query: String? = null
+    ) = syncManager.fetchKbArticles(page, pageSize, category, block, query)
+
+    suspend fun fetchKbBlocks(category: String? = null): List<String> = syncManager.fetchKbBlocks(category)
+
+    suspend fun syncRemoteFavorite(productId: String, isNowFavorite: Boolean) {
+        if (_accountState.value.isLoggedIn) {
+            syncManager.syncFavoriteOnServer(productId, isNowFavorite)
         }
     }
 

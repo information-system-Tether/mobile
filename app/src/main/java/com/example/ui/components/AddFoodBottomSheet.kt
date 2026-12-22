@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,16 +58,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.data.model.FoodProduct
 import com.example.data.model.MealType
-import com.example.ui.theme.NutrientCarbs
-import com.example.ui.theme.NutrientFat
-import com.example.ui.theme.NutrientFiber
-import com.example.ui.theme.NutrientProtein
-import com.example.ui.theme.PrimaryGreen
+import com.example.ui.theme.LocalTetherColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -110,7 +108,10 @@ fun AddFoodBottomSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     if (selectedProduct != null) {
                         IconButton(onClick = onClearSelectedProduct) {
                             Icon(
@@ -120,9 +121,11 @@ fun AddFoodBottomSheet(
                         }
                     }
                     Text(
-                        text = if (selectedProduct != null) "Добавление в ${mealType.displayNameRu}" else "Поиск продуктов",
+                        text = if (selectedProduct != null) "В ${mealType.displayNameRu.lowercase()}" else "Поиск продуктов",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 IconButton(onClick = onDismiss) {
@@ -173,164 +176,176 @@ private fun ProductPortionLoggingView(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 12.dp)
-            .verticalScroll(rememberScrollState())
+            .fillMaxHeight()
+            .padding(horizontal = 20.dp)
     ) {
-        // Product Info Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(top = 12.dp, bottom = 12.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
+            // Product Info Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             ) {
-                if (!product.imageUrl.isNullOrBlank()) {
-                    AsyncImage(
-                        model = product.imageUrl,
-                        contentDescription = product.name,
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(12.dp)),
-                        contentScale = ContentScale.Crop
-                    )
-                    Spacer(modifier = Modifier.width(14.dp))
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .background(PrimaryGreen.copy(alpha = 0.15f), RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Fastfood,
-                            contentDescription = null,
-                            tint = PrimaryGreen,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(14.dp))
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = product.name,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    if (product.desc.isNotBlank()) {
-                        Text(
-                            text = product.desc,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Weight Input
-        Text(
-            text = "Вес порции (в граммах):",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        OutlinedTextField(
-            value = weightInput,
-            onValueChange = { onWeightChange(it.filter { char -> char.isDigit() }) },
-            modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            suffix = { Text("г") },
-            shape = RoundedCornerShape(14.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = PrimaryGreen,
-                focusedLabelColor = PrimaryGreen
-            )
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // Quick portion buttons
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(50, 100, 150, 200, 250).forEach { portion ->
-                FilterChip(
-                    selected = weightInput == portion.toString(),
-                    onClick = { onWeightChange(portion.toString()) },
-                    label = { Text("${portion}г", fontSize = 12.sp) }
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Real-time Calculated Nutrition
-        Text(
-            text = "Пищевая ценность порции (${weightGrams.toInt()} г):",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Калорийность",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "${nutrition.calories.toInt()} ккал",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = PrimaryGreen
+                    if (!product.imageUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = product.imageUrl,
+                            contentDescription = product.name,
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(RoundedCornerShape(12.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(52.dp)
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Fastfood,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = product.name,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (product.desc.isNotBlank()) {
+                            Text(
+                                text = product.desc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Weight Input
+            Text(
+                text = "Вес порции (в граммах):",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            OutlinedTextField(
+                value = weightInput,
+                onValueChange = { onWeightChange(it.filter { char -> char.isDigit() }) },
+                modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                suffix = { Text("г") },
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    focusedLabelColor = MaterialTheme.colorScheme.primary
+                )
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Quick portion buttons
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(listOf(50, 100, 150, 200, 250)) { portion ->
+                    FilterChip(
+                        selected = weightInput == portion.toString(),
+                        onClick = { onWeightChange(portion.toString()) },
+                        label = { Text("$portion г", fontSize = 12.sp, maxLines = 1) }
                     )
                 }
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    NutrientValueItem(label = "Белки", value = "${nutrition.protein.toInt()}г", color = NutrientProtein)
-                    NutrientValueItem(label = "Жиры", value = "${nutrition.fat.toInt()}г", color = NutrientFat)
-                    NutrientValueItem(label = "Углеводы", value = "${nutrition.carbs.toInt()}г", color = NutrientCarbs)
-                    NutrientValueItem(label = "Клетчатка", value = "${nutrition.fiber.toInt()}г", color = NutrientFiber)
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Real-time Calculated Nutrition
+            Text(
+                text = "Пищевая ценность (${weightGrams.toInt()} г):",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            val colors = LocalTetherColors.current
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Калорийность",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "${nutrition.calories.toInt()} ккал",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        NutrientValueItem(label = "Белки", value = "${nutrition.protein.toInt()} г", color = colors.protein)
+                        NutrientValueItem(label = "Жиры", value = "${nutrition.fat.toInt()} г", color = colors.fat)
+                        NutrientValueItem(label = "Углеводы", value = "${nutrition.carbs.toInt()} г", color = colors.carbs)
+                        NutrientValueItem(label = "Клетчатка", value = "${nutrition.fiber.toInt()} г", color = colors.fiber)
+                    }
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(20.dp))
 
         Button(
             onClick = { onConfirm(weightGrams) },
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(top = 8.dp, bottom = 12.dp)
                 .height(52.dp),
             shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            )
         ) {
             Text(
-                text = "Добавить в ${mealType.displayNameRu} (${nutrition.calories.toInt()} ккал)",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                text = "Добавить (${nutrition.calories.toInt()} ккал)",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
-        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
@@ -369,8 +384,8 @@ private fun SearchAndCatalogView(
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = PrimaryGreen,
-                    focusedLabelColor = PrimaryGreen
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    focusedLabelColor = MaterialTheme.colorScheme.primary
                 )
             )
             Spacer(modifier = Modifier.width(10.dp))
@@ -378,7 +393,10 @@ private fun SearchAndCatalogView(
                 onClick = onOpenCreateProduct,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.height(56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
@@ -410,7 +428,7 @@ private fun SearchAndCatalogView(
                     .padding(32.dp),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = PrimaryGreen)
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         } else {
             LazyColumn(
@@ -437,6 +455,7 @@ private fun ProductCatalogItemRow(
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
+    val colors = LocalTetherColors.current
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -467,21 +486,21 @@ private fun ProductCatalogItemRow(
                 Spacer(modifier = Modifier.height(4.dp))
                 Row {
                     Text(
-                        text = "Б: ${product.proteinPer100g.toInt()}г",
+                        text = "Б: ${product.proteinPer100g.toInt()} г",
                         style = MaterialTheme.typography.labelSmall,
-                        color = NutrientProtein
+                        color = colors.protein
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Ж: ${product.fatPer100g.toInt()}г",
+                        text = "Ж: ${product.fatPer100g.toInt()} г",
                         style = MaterialTheme.typography.labelSmall,
-                        color = NutrientFat
+                        color = colors.fat
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "У: ${product.carbsPer100g.toInt()}г",
+                        text = "У: ${product.carbsPer100g.toInt()} г",
                         style = MaterialTheme.typography.labelSmall,
-                        color = NutrientCarbs
+                        color = colors.carbs
                     )
                 }
             }
@@ -491,7 +510,7 @@ private fun ProductCatalogItemRow(
                     Text(
                         text = "${product.caloriesPer100g.toInt()} ккал",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = PrimaryGreen
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Text(
                         text = "на 100 г",
@@ -507,7 +526,7 @@ private fun ProductCatalogItemRow(
                     Icon(
                         imageVector = if (product.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         contentDescription = "Избранное",
-                        tint = if (product.isFavorite) Color(0xFFE91E63) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        tint = if (product.isFavorite) colors.favorite else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         modifier = Modifier.size(20.dp)
                     )
                 }

@@ -39,15 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.DailyNutrientStats
 import com.example.data.model.MealType
-import com.example.ui.theme.NutrientCalories
-import com.example.ui.theme.NutrientCarbs
-import com.example.ui.theme.NutrientFat
-import com.example.ui.theme.NutrientFiber
-import com.example.ui.theme.NutrientProtein
-import com.example.ui.theme.NutrientSodium
-import com.example.ui.theme.NutrientSugar
-import com.example.ui.theme.NutrientWater
-import com.example.ui.theme.PrimaryGreen
+import com.example.ui.theme.LocalTetherColors
 
 @Composable
 fun DetailedNutrientStats(
@@ -78,6 +70,7 @@ fun DetailedNutrientStats(
 
 @Composable
 private fun EnergyRatioCard(stats: DailyNutrientStats) {
+    val colors = LocalTetherColors.current
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -90,24 +83,28 @@ private fun EnergyRatioCard(stats: DailyNutrientStats) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Icon(
                         imageVector = Icons.Default.PieChart,
                         contentDescription = null,
-                        tint = PrimaryGreen,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Энергетический баланс (БЖУ)",
+                        text = "Баланс БЖУ",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "${stats.totalCalories.toInt()} ккал",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = PrimaryGreen
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
@@ -131,7 +128,7 @@ private fun EnergyRatioCard(stats: DailyNutrientStats) {
                             modifier = Modifier
                                 .weight(pPercent.toFloat())
                                 .fillMaxWidth()
-                                .background(NutrientProtein)
+                                .background(colors.protein)
                         )
                     }
                     if (fPercent > 0) {
@@ -139,7 +136,7 @@ private fun EnergyRatioCard(stats: DailyNutrientStats) {
                             modifier = Modifier
                                 .weight(fPercent.toFloat())
                                 .fillMaxWidth()
-                                .background(NutrientFat)
+                                .background(colors.fat)
                         )
                     }
                     if (cPercent > 0) {
@@ -147,7 +144,7 @@ private fun EnergyRatioCard(stats: DailyNutrientStats) {
                             modifier = Modifier
                                 .weight(cPercent.toFloat())
                                 .fillMaxWidth()
-                                .background(NutrientCarbs)
+                                .background(colors.carbs)
                         )
                     }
                 }
@@ -171,19 +168,19 @@ private fun EnergyRatioCard(stats: DailyNutrientStats) {
                     label = "Белки",
                     percent = pPercent,
                     grams = stats.totalProtein,
-                    color = NutrientProtein
+                    color = colors.protein
                 )
                 MacroLegendItem(
                     label = "Жиры",
                     percent = fPercent,
                     grams = stats.totalFat,
-                    color = NutrientFat
+                    color = colors.fat
                 )
                 MacroLegendItem(
                     label = "Углеводы",
                     percent = cPercent,
                     grams = stats.totalCarbs,
-                    color = NutrientCarbs
+                    color = colors.carbs
                 )
             }
         }
@@ -221,6 +218,7 @@ private fun MacroLegendItem(label: String, percent: Int, grams: Float, color: Co
 
 @Composable
 private fun MacronutrientsCard(stats: DailyNutrientStats) {
+    val colors = LocalTetherColors.current
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -229,7 +227,7 @@ private fun MacronutrientsCard(stats: DailyNutrientStats) {
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Text(
-                text = "Детализация макронутриентов",
+                text = "Макронутриенты",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -241,8 +239,8 @@ private fun MacronutrientsCard(stats: DailyNutrientStats) {
                 consumed = stats.totalProtein,
                 goal = stats.goals.proteinGoalGrams,
                 unit = "г",
-                color = NutrientProtein,
-                description = "4 ккал/г • Строительный материал мышц"
+                color = colors.protein,
+                description = "4 ккал/г"
             )
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -252,8 +250,8 @@ private fun MacronutrientsCard(stats: DailyNutrientStats) {
                 consumed = stats.totalFat,
                 goal = stats.goals.fatGoalGrams,
                 unit = "г",
-                color = NutrientFat,
-                description = "9 ккал/г • Гормональный баланс и энергия"
+                color = colors.fat,
+                description = "9 ккал/г"
             )
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -263,8 +261,8 @@ private fun MacronutrientsCard(stats: DailyNutrientStats) {
                 consumed = stats.totalCarbs,
                 goal = stats.goals.carbsGoalGrams,
                 unit = "г",
-                color = NutrientCarbs,
-                description = "4 ккал/г • Основной источник энергии"
+                color = colors.carbs,
+                description = "4 ккал/г"
             )
         }
     }
@@ -330,6 +328,7 @@ private fun NutrientProgressRow(
 
 @Composable
 private fun MicronutrientsCard(stats: DailyNutrientStats) {
+    val colors = LocalTetherColors.current
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -347,12 +346,12 @@ private fun MicronutrientsCard(stats: DailyNutrientStats) {
 
             // Fiber
             NutrientProgressRow(
-                name = "Клетчатка (пищевые волокна)",
+                name = "Клетчатка",
                 consumed = stats.totalFiber,
                 goal = stats.goals.fiberGoalGrams,
                 unit = "г",
-                color = NutrientFiber,
-                description = "Норма 25–35г • Здоровье ЖКТ и насыщение"
+                color = colors.fiber,
+                description = "Норма 25–35 г в день"
             )
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -366,22 +365,23 @@ private fun MicronutrientsCard(stats: DailyNutrientStats) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Сахар (простые сахара)",
+                            text = "Сахар",
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Рекомендуемый лимит ВОЗ: до 50г в день",
+                            text = "Рекомендация ВОЗ: до 50 г",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "${stats.totalSugar.toInt()} г",
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        color = if (stats.totalSugar > sugarLimit) MaterialTheme.colorScheme.error else NutrientSugar
+                        color = if (stats.totalSugar > sugarLimit) MaterialTheme.colorScheme.error else colors.sugar
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
@@ -391,8 +391,8 @@ private fun MicronutrientsCard(stats: DailyNutrientStats) {
                         .fillMaxWidth()
                         .height(8.dp)
                         .clip(CircleShape),
-                    color = if (stats.totalSugar > sugarLimit) MaterialTheme.colorScheme.error else NutrientSugar,
-                    trackColor = NutrientSugar.copy(alpha = 0.15f),
+                    color = if (stats.totalSugar > sugarLimit) MaterialTheme.colorScheme.error else colors.sugar,
+                    trackColor = colors.sugar.copy(alpha = 0.18f),
                     strokeCap = StrokeCap.Round
                 )
             }
@@ -408,22 +408,23 @@ private fun MicronutrientsCard(stats: DailyNutrientStats) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Натрий (соль)",
+                            text = "Натрий",
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Соответствует ${(stats.totalSodium * 2.5f * 10).toInt() / 10f}г поваренной соли",
+                            text = "Около ${(stats.totalSodium * 2.5f * 10).toInt() / 10f} г соли",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "${(stats.totalSodium * 1000).toInt()} мг",
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        color = NutrientSodium
+                        color = colors.sodium
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
@@ -433,8 +434,8 @@ private fun MicronutrientsCard(stats: DailyNutrientStats) {
                         .fillMaxWidth()
                         .height(8.dp)
                         .clip(CircleShape),
-                    color = NutrientSodium,
-                    trackColor = NutrientSodium.copy(alpha = 0.15f),
+                    color = colors.sodium,
+                    trackColor = colors.sodium.copy(alpha = 0.18f),
                     strokeCap = StrokeCap.Round
                 )
             }
@@ -461,7 +462,7 @@ private fun MealsDistributionCard(stats: DailyNutrientStats) {
 
             val totalKcal = stats.totalCalories
 
-            MealType.values().forEach { meal ->
+            MealType.entries.forEach { meal ->
                 val items = stats.mealBreakdown[meal] ?: emptyList()
                 val mealKcal = items.sumOf { it.calories.toDouble() }.toFloat()
                 val percent = if (totalKcal > 0) ((mealKcal / totalKcal) * 100).toInt() else 0
@@ -473,17 +474,17 @@ private fun MealsDistributionCard(stats: DailyNutrientStats) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
-                                .background(PrimaryGreen.copy(alpha = 0.1f), CircleShape),
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = meal.icon,
                                 contentDescription = null,
-                                tint = PrimaryGreen,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -495,7 +496,7 @@ private fun MealsDistributionCard(stats: DailyNutrientStats) {
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "${items.size} блюд(а)",
+                                text = pluralRuDishes(items.size),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -511,11 +512,24 @@ private fun MealsDistributionCard(stats: DailyNutrientStats) {
                         Text(
                             text = "$percent% от дня",
                             style = MaterialTheme.typography.labelSmall,
-                            color = PrimaryGreen
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
             }
         }
     }
+}
+
+private fun pluralRuDishes(count: Int): String {
+    val n = kotlin.math.abs(count)
+    val mod100 = n % 100
+    val mod10 = n % 10
+    val word = when {
+        mod100 in 11..14 -> "позиций"
+        mod10 == 1 -> "позиция"
+        mod10 in 2..4 -> "позиции"
+        else -> "позиций"
+    }
+    return "$count $word"
 }

@@ -25,7 +25,9 @@ data class LoggedFoodEntity(
     val fiber: Float = 0f,
     val sugar: Float = 0f,
     val sodium: Float = 0f,
-    val timestamp: Long = System.currentTimeMillis()
+    val timestamp: Long = System.currentTimeMillis(),
+    val serverEntryId: Int? = null,
+    val isSynced: Boolean = false
 ) {
     fun toDomain(): LoggedFood {
         val parsedMeal = try {
@@ -85,7 +87,11 @@ data class CustomProductEntity(
     val fiberPer100g: Float = 0f,
     val sugarPer100g: Float = 0f,
     val sodiumPer100g: Float = 0f,
-    val defaultServingGrams: Float = 100f
+    val defaultServingGrams: Float = 100f,
+    val isBaseCatalog: Boolean = false,
+    val productType: String = "other",
+    val serverProductId: Int? = null,
+    val isSynced: Boolean = false
 ) {
     fun toDomain(): FoodProduct {
         return FoodProduct(
@@ -100,7 +106,8 @@ data class CustomProductEntity(
             sugarPer100g = sugarPer100g,
             sodiumPer100g = sodiumPer100g,
             defaultServingGrams = defaultServingGrams,
-            category = "Мои продукты"
+            category = if (isBaseCatalog) "Каталог Tether" else "Мои продукты",
+            productType = productType
         )
     }
 
@@ -117,7 +124,8 @@ data class CustomProductEntity(
                 fiberPer100g = domain.fiberPer100g,
                 sugarPer100g = domain.sugarPer100g,
                 sodiumPer100g = domain.sodiumPer100g,
-                defaultServingGrams = domain.defaultServingGrams
+                defaultServingGrams = domain.defaultServingGrams,
+                productType = domain.productType.ifBlank { "other" }
             )
         }
     }
@@ -161,7 +169,25 @@ data class DailyGoalsEntity(
 @Entity(tableName = "water_logs")
 data class WaterLogEntity(
     @PrimaryKey val date: String,
-    val amountMl: Int
+    val amountMl: Int,
+    val syncedAmountMl: Int = 0
+)
+
+@Entity(tableName = "water_entries")
+data class WaterEntryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val date: String,
+    val amountMl: Int,
+    val timestamp: Long = System.currentTimeMillis(),
+    val serverEntryId: Int? = null
+)
+
+@Entity(tableName = "weight_logs")
+data class WeightEntryEntity(
+    @PrimaryKey val date: String,
+    val weightKg: Float,
+    val timestamp: Long = System.currentTimeMillis(),
+    val isSynced: Boolean = false
 )
 
 @Entity(tableName = "favorite_products")

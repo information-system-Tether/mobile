@@ -3,6 +3,8 @@ package com.example.ui.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.api.tether.KbArticleDto
+import com.example.data.api.tether.RecommendationItemDto
 import com.example.data.db.AppDatabase
 import com.example.data.health.StepSensorManager
 import com.example.data.model.CloudBackupInfo
@@ -11,6 +13,7 @@ import com.example.data.model.DailyNutrientStats
 import com.example.data.model.Equipment
 import com.example.data.model.Exercise
 import com.example.data.model.FoodProduct
+import com.example.data.model.FoodProductType
 import com.example.data.model.GpxTrack
 import com.example.data.model.MuscleGroup
 import com.example.data.model.LoggedExercise
@@ -20,6 +23,8 @@ import com.example.data.model.MealType
 import com.example.data.model.PersonalRecord
 import com.example.data.model.SetKind
 import com.example.data.model.UserAccount
+import com.example.data.model.WaterDrinkEntry
+import com.example.data.model.WeightEntry
 import com.example.data.model.Workout
 import com.example.data.model.SmartInsight
 import com.example.data.model.SmartInsightsEngine
@@ -54,24 +59,50 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
+enum class AppSection(val titleRu: String) {
+    HOME("Главная"),
+    DIARY("Дневник питания"),
+    PRODUCTS("Продукты"),
+    WATER("Вода"),
+    WEIGHT("Вес"),
+    WORKOUTS("Тренировки"),
+    TRACKING("Трекинг"),
+    ADVICE("Советы"),
+    KNOWLEDGE("База знаний")
+}
+
 data class NutritionUiState(
     val selectedDate: String,
     val formattedDateTitle: String,
-    val activeTab: Int = 0, // 0 = Diary, 1 = Products, 2 = Workouts, 3 = Account
+    val activeSection: AppSection = AppSection.HOME,
     val searchQuery: String = "",
+    val selectedProductCategory: String = "",
     val searchResults: List<FoodProduct> = emptyList(),
     val favoriteProductIds: Set<String> = emptySet(),
     val isSearching: Boolean = false,
     val showAddFoodSheet: Boolean = false,
     val targetMealForAdd: MealType = MealType.BREAKFAST,
     val selectedFoodToLog: FoodProduct? = null,
+    val editingFoodEntry: LoggedFood? = null,
     val showCreateProductSheet: Boolean = false,
+    val editingCustomProduct: FoodProduct? = null,
     val showAddWorkoutSheet: Boolean = false,
+    val showOnboarding: Boolean = false,
     val showSettings: Boolean = false,
     val showAccount: Boolean = false,
     val isStepTrackingActive: Boolean = true,
     val activeWorkoutSession: WorkoutSession? = null,
-    val snackbarMessage: String? = null
+    val snackbarMessage: String? = null,
+    val kbArticles: List<KbArticleDto> = emptyList(),
+    val kbBlocks: List<String> = emptyList(),
+    val kbCategory: String = "",
+    val kbBlock: String = "",
+    val kbQuery: String = "",
+    val kbPage: Int = 1,
+    val kbTotalPages: Int = 1,
+    val kbTotal: Int = 0,
+    val kbLoading: Boolean = false,
+    val kbError: String? = null
 )
 
 class NutritionViewModel(application: Application) : AndroidViewModel(application) {
@@ -102,7 +133,7 @@ class NutritionViewModel(application: Application) : AndroidViewModel(applicatio
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-    private val displayFormat = SimpleDateFormat("d MMMM, EEEE", Locale("ru"))
+    private val displayFormat = SimpleDateFormat("d MMMM, EEEE", Locale.forLanguageTag("ru"))
 
     private val _currentDate = MutableStateFlow(dateFormat.format(Date()))
     val currentDate: StateFlow<String> = _currentDate.asStateFlow()
@@ -134,6 +165,25 @@ class NutritionViewModel(application: Application) : AndroidViewModel(applicatio
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val waterEntries: StateFlow<List<WaterDrinkEntry>> = _currentDate
+        .flatMapLatest { date -> repository.getWaterEntriesForDate(date) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    val weightEntries: StateFlow<List<WeightEntry>> = repository.getAllWeightEntries()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    private val _serverAdvice = MutableStateFlow<List<RecommendationItemDto>>(emptyList())
+    val serverAdvice: StateFlow<List<RecommendationItemDto>> = _serverAdvice.asStateFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val weeklyAnalytics: StateFlow<WeeklyAnalytics> = _currentDate
@@ -297,11 +347,69 @@ class NutritionViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun setActiveTab(tabIndex: Int) {
-        _uiState.update { it.copy(activeTab = tabIndex) }
-        if (tabIndex == 3) {
-            refreshBackupInfo()
+    fun setActiveSection(section: AppSection) {
+        _uiState.update { it.copy(activeSection = section) }
+        when (section) {
+            AppSection.HOME -> refreshBackupInfo()
+            AppSection.ADVICE -> refreshServerAdvice()
+            AppSection.KNOWLEDGE -> if (_uiState.value.kbArticles.isEmpty() && !_uiState.value.kbLoading) {
+                loadKnowledgeBase(page = 1)
+            }
+            else -> {}
         }
+    }
+
+    fun setActiveTab(tabIndex: Int) {
+        val section = when (tabIndex) {
+            0 -> AppSection.HOME
+            1 -> AppSection.DIARY
+            2 -> AppSection.WORKOUTS
+            3 -> AppSection.TRACKING
+            4 -> AppSection.ADVICE
+            else -> AppSection.HOME
+        }
+        setActiveSection(section)
+    }
+
+    fun setProductCategoryFilter(categoryCode: String) {
+        _uiState.update { it.copy(selectedProductCategory = categoryCode) }
+        performSearch(_uiState.value.searchQuery)
+    }
+
+    fun openEditFoodEntry(entry: LoggedFood) {
+        _uiState.update { it.copy(editingFoodEntry = entry) }
+    }
+
+    fun closeEditFoodEntry() {
+        _uiState.update { it.copy(editingFoodEntry = null) }
+    }
+
+    fun updateLoggedFoodEntry(updated: LoggedFood) {
+        viewModelScope.launch {
+            val serverId = repository.updateLoggedFoodReturningServerId(updated)
+            if (serverId != null) {
+                accountRepository.updateRemoteEntry(
+                    serverEntryId = serverId,
+                    title = updated.name,
+                    weightGrams = updated.weightGrams,
+                    calories = updated.calories,
+                    proteins = updated.protein,
+                    fats = updated.fat,
+                    carbs = updated.carbs
+                )
+            }
+            closeEditFoodEntry()
+            _uiState.update { it.copy(snackbarMessage = "Запись «${updated.name}» обновлена") }
+            triggerAutoSync()
+        }
+    }
+
+    fun openOnboarding() {
+        _uiState.update { it.copy(showOnboarding = true) }
+    }
+
+    fun closeOnboarding() {
+        _uiState.update { it.copy(showOnboarding = false) }
     }
 
     fun openAddFoodSheet(mealType: MealType, preselectedProduct: FoodProduct? = null) {
@@ -331,12 +439,22 @@ class NutritionViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { it.copy(selectedFoodToLog = null) }
     }
 
-    fun openCreateProductSheet() {
-        _uiState.update { it.copy(showCreateProductSheet = true) }
+    fun openCreateProductSheet(productToEdit: FoodProduct? = null) {
+        _uiState.update {
+            it.copy(
+                showCreateProductSheet = true,
+                editingCustomProduct = productToEdit
+            )
+        }
     }
 
     fun closeCreateProductSheet() {
-        _uiState.update { it.copy(showCreateProductSheet = false) }
+        _uiState.update {
+            it.copy(
+                showCreateProductSheet = false,
+                editingCustomProduct = null
+            )
+        }
     }
 
     fun openAddWorkoutSheet() {
@@ -385,13 +503,25 @@ class NutritionViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun performSearch(query: String) {
         val q = query.trim()
+        val categoryCode = _uiState.value.selectedProductCategory
         _uiState.update { it.copy(searchQuery = query, isSearching = true) }
 
         viewModelScope.launch {
-            val results = repository.searchProducts(q, _uiState.value.favoriteProductIds)
+            val allResults = repository.searchProducts(q, _uiState.value.favoriteProductIds)
+            val filtered = if (categoryCode.isBlank()) {
+                allResults
+            } else {
+                allResults.filter { prod ->
+                    FoodProductType.matchesFilter(
+                        prod.productType.takeIf { it != "other" } ?: prod.category,
+                        categoryCode
+                    ) || (categoryCode == "other" && prod.productType == "other" &&
+                        FoodProductType.labelFor(prod.category) == FoodProductType.OTHER.labelRu)
+                }
+            }
             _uiState.update {
                 it.copy(
-                    searchResults = results,
+                    searchResults = filtered,
                     isSearching = false
                 )
             }
@@ -424,7 +554,10 @@ class NutritionViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun deleteLoggedItem(item: LoggedFood) {
         viewModelScope.launch {
-            repository.deleteLoggedFood(item.id)
+            val serverId = repository.deleteLoggedFoodReturningServerId(item.id)
+            if (serverId != null) {
+                accountRepository.deleteRemoteEntry(serverId)
+            }
             _uiState.update { it.copy(snackbarMessage = "«${item.name}» удалено") }
             triggerAutoSync()
         }
@@ -438,6 +571,97 @@ class NutritionViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun deleteWaterEntry(entryId: Long) {
+        viewModelScope.launch {
+            val res = repository.deleteWaterEntryReturningServerId(entryId)
+            if (res?.second != null) {
+                accountRepository.deleteRemoteEntry(res.second!!)
+            }
+            _uiState.update { it.copy(snackbarMessage = "Запись о воде удалена") }
+            triggerAutoSync()
+        }
+    }
+
+    fun saveWeightForDate(date: String, weightKg: Float) {
+        viewModelScope.launch {
+            repository.saveWeightEntry(date, weightKg, isSynced = false)
+            val todayStr = dateFormat.format(Date())
+            if (date == todayStr) {
+                val hp = healthProfile.value
+                accountRepository.updateHealthProfile(
+                    gender = hp.gender,
+                    age = hp.age,
+                    weight = weightKg,
+                    heightMeters = hp.height,
+                    activityLevel = hp.activityLevel,
+                    targetGoal = hp.targetGoal,
+                    targetSteps = hp.targetSteps,
+                    targetWaterMl = (hp.targetWater * 1000).toInt()
+                )
+            }
+            val synced = accountRepository.saveRemoteWeight(date, weightKg)
+            if (synced) {
+                repository.saveWeightEntry(date, weightKg, isSynced = true)
+            }
+            _uiState.update { it.copy(snackbarMessage = "Вес ${weightKg} кг сохранён") }
+        }
+    }
+
+    fun refreshServerAdvice() {
+        viewModelScope.launch {
+            val remote = accountRepository.fetchServerAdvice(_currentDate.value)
+            _serverAdvice.value = remote
+        }
+    }
+
+    fun loadKnowledgeBase(
+        page: Int = _uiState.value.kbPage,
+        category: String = _uiState.value.kbCategory,
+        block: String = _uiState.value.kbBlock,
+        query: String = _uiState.value.kbQuery
+    ) {
+        _uiState.update {
+            it.copy(
+                kbPage = page,
+                kbCategory = category,
+                kbBlock = block,
+                kbQuery = query,
+                kbLoading = true,
+                kbError = null
+            )
+        }
+        viewModelScope.launch {
+            val blocks = accountRepository.fetchKbBlocks(category.ifBlank { null })
+            val res = accountRepository.fetchKbArticles(
+                page = page,
+                pageSize = 10,
+                category = category.ifBlank { null },
+                block = block.ifBlank { null },
+                query = query.ifBlank { null }
+            )
+            res.onSuccess { data ->
+                _uiState.update {
+                    it.copy(
+                        kbArticles = data.items,
+                        kbBlocks = if (blocks.isNotEmpty()) blocks else it.kbBlocks,
+                        kbPage = data.page,
+                        kbTotalPages = data.totalPages.coerceAtLeast(1),
+                        kbTotal = data.total,
+                        kbLoading = false,
+                        kbError = null
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        kbLoading = false,
+                        kbError = err.message ?: "Ошибка загрузки базы знаний"
+                    )
+                }
+            }
+        }
+    }
+
     fun updateDailyGoals(goals: DailyGoals) {
         viewModelScope.launch {
             repository.updateGoals(goals)
@@ -448,11 +672,46 @@ class NutritionViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun createCustomProduct(product: FoodProduct) {
         viewModelScope.launch {
-            repository.saveCustomProduct(product)
+            val numericId = product.id.toLongOrNull()
+            val isEditing = _uiState.value.editingCustomProduct != null && numericId != null
+            val savedId = repository.saveCustomProduct(product)
+            if (isEditing) {
+                val serverId = repository.getCustomProductServerId(numericId!!)
+                if (serverId != null) {
+                    accountRepository.updateRemoteProduct(
+                        serverProductId = serverId,
+                        name = product.name,
+                        desc = product.desc,
+                        productType = product.productType,
+                        calories = product.caloriesPer100g,
+                        proteins = product.proteinPer100g,
+                        fats = product.fatPer100g,
+                        carbs = product.carbsPer100g
+                    )
+                }
+            } else if (product.isFavorite) {
+                repository.toggleFavorite(savedId.toString())
+            }
             closeCreateProductSheet()
             performSearch(_uiState.value.searchQuery)
-            _uiState.update { it.copy(snackbarMessage = "Продукт «${product.name}» сохранен") }
+            _uiState.update {
+                it.copy(
+                    snackbarMessage = if (isEditing) "Продукт «${product.name}» обновлён" else "Продукт «${product.name}» сохранён"
+                )
+            }
             triggerAutoSync()
+        }
+    }
+
+    fun deleteCustomProduct(product: FoodProduct) {
+        val numericId = product.id.toLongOrNull() ?: return
+        viewModelScope.launch {
+            val serverId = repository.deleteCustomProductReturningServerId(numericId)
+            if (serverId != null) {
+                accountRepository.deleteRemoteProduct(serverId)
+            }
+            performSearch(_uiState.value.searchQuery)
+            _uiState.update { it.copy(snackbarMessage = "Продукт «${product.name}» удалён") }
         }
     }
 
@@ -460,8 +719,9 @@ class NutritionViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun toggleFavoriteProduct(product: FoodProduct) {
         viewModelScope.launch {
-            repository.toggleFavorite(product.id)
+            val isNowFavorite = repository.toggleFavorite(product.id)
             performSearch(_uiState.value.searchQuery)
+            accountRepository.syncRemoteFavorite(product.id, isNowFavorite)
         }
     }
 
@@ -640,9 +900,10 @@ class NutritionViewModel(application: Application) : AndroidViewModel(applicatio
     // Аккаунт и серверная синхронизация Tether backend
     fun getAuthBaseUrl(): String = accountRepository.getAuthBaseUrl()
     fun getDiaryBaseUrl(): String = accountRepository.getDiaryBaseUrl()
+    fun getKbBaseUrl(): String = accountRepository.getKbBaseUrl()
 
-    fun setServerUrls(authUrl: String, diaryUrl: String) {
-        accountRepository.setServerUrls(authUrl, diaryUrl)
+    fun setServerUrls(authUrl: String, diaryUrl: String, kbUrl: String? = null) {
+        accountRepository.setServerUrls(authUrl, diaryUrl, kbUrl)
         _uiState.update { it.copy(snackbarMessage = "Адреса серверов обновлены") }
     }
 
@@ -661,7 +922,13 @@ class NutritionViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             val result = accountRepository.register(login, pass, email)
             result.onSuccess { user ->
-                _uiState.update { it.copy(snackbarMessage = "Аккаунт «${user.displayName}» успешно создан") }
+                _uiState.update {
+                    it.copy(
+                        showAccount = false,
+                        showOnboarding = true,
+                        snackbarMessage = "Аккаунт «${user.displayName}» успешно создан"
+                    )
+                }
             }.onFailure { err ->
                 _uiState.update { it.copy(snackbarMessage = err.message ?: "Ошибка регистрации") }
             }

@@ -52,14 +52,16 @@ fun SettingsScreen(
     themeConfig: AppThemeConfig,
     authBaseUrl: String = "",
     diaryBaseUrl: String = "",
+    kbBaseUrl: String = "",
     onToggleMonet: (Boolean) -> Unit,
     onSelectPalette: (AppThemePalette) -> Unit,
     onSelectDarkThemeMode: (DarkThemeMode) -> Unit,
-    onSaveServerUrls: (authUrl: String, diaryUrl: String) -> Unit = { _, _ -> },
+    onSaveServerUrls: (authUrl: String, diaryUrl: String, kbUrl: String) -> Unit = { _, _, _ -> },
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = { Text("Настройки", fontWeight = FontWeight.Bold) },
@@ -69,7 +71,8 @@ fun SettingsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background
                 )
             )
         }
@@ -77,8 +80,9 @@ fun SettingsScreen(
         LazyColumn(
             modifier = modifier
                 .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
                 .padding(paddingValues),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
@@ -103,8 +107,8 @@ private fun ThemeSettingsCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
@@ -147,7 +151,7 @@ private fun ThemeSettingsCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                DarkThemeMode.values().forEach { mode ->
+                DarkThemeMode.entries.forEach { mode ->
                     val isSelected = themeConfig.darkThemeMode == mode
                     Surface(
                         modifier = Modifier
@@ -155,15 +159,16 @@ private fun ThemeSettingsCard(
                             .clickable { onSelectDarkThemeMode(mode) },
                         shape = RoundedCornerShape(12.dp),
                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
+                        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                     ) {
                         Box(
-                            modifier = Modifier.padding(vertical = 10.dp),
+                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = mode.displayNameRu,
                                 fontSize = 12.sp,
+                                maxLines = 1,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             )
                         }
@@ -192,7 +197,7 @@ private fun ThemeSettingsCard(
                         checked = themeConfig.useMonet,
                         onCheckedChange = onToggleMonet,
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
+                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                             checkedTrackColor = MaterialTheme.colorScheme.primary
                         )
                     )

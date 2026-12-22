@@ -14,13 +14,13 @@
                 android:endX="108"
                 android:endY="108"
                 android:type="linear">
-                <item android:offset="0.0" android:color="#101411" />
-                <item android:offset="0.5" android:color="#1A241E" />
-                <item android:offset="1.0" android:color="#141E18" />
+                <item android:offset="0.0" android:color="#F7FBF2" />
+                <item android:offset="0.55" android:color="#E8F3D8" />
+                <item android:offset="1.0" android:color="#D6EBB7" />
             </gradient>
         </aapt:attr>
     </path>
-    <!-- Subtle circular glow for visual depth -->
+    <!-- Subtle warm radial highlight behind the mark -->
     <path
         android:pathData="M54,54m-44,0a44,44 0 1,1 88,0a44,44 0 1,1 -88,0">
         <aapt:attr name="android:fillColor">
@@ -29,7 +29,7 @@
                 android:centerX="54"
                 android:centerY="54"
                 android:type="radial">
-                <item android:offset="0.0" android:color="#25FFFFFF" />
+                <item android:offset="0.0" android:color="#70FFFFFF" />
                 <item android:offset="1.0" android:color="#00FFFFFF" />
             </gradient>
         </aapt:attr>

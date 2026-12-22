@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,21 +39,16 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,19 +60,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.Equipment
 import com.example.data.model.Exercise
 import com.example.data.model.MuscleGroup
 import com.example.data.model.PersonalRecord
+import com.example.data.model.Workout
 import com.example.data.model.WorkoutRoutine
 import com.example.data.model.WorkoutSession
 import com.example.ui.components.CreateCustomExerciseDialog
 import com.example.ui.components.ExercisePickerModal
 import com.example.ui.components.GymBodyMap
-import com.example.ui.theme.PrimaryGreen
+import com.example.ui.theme.LocalTetherDarkTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,6 +88,9 @@ fun WorkoutScreen(
     onDeleteSession: (Long) -> Unit,
     onCreateRoutine: (name: String, targetMuscles: String, exercises: List<Exercise>) -> Unit,
     onCreateExercise: (name: String, muscle: MuscleGroup, equipment: Equipment, description: String) -> Unit = { _, _, _, _ -> },
+    quickWorkouts: List<Workout> = emptyList(),
+    onOpenAddActivity: () -> Unit = {},
+    onDeleteQuickWorkout: (Long) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableIntStateOf(0) } // 0: Программы, 1: Упражнения, 2: История
@@ -103,7 +100,7 @@ fun WorkoutScreen(
     Column(modifier = modifier.fillMaxSize()) {
         PrimaryTabRow(
             selectedTabIndex = selectedTab,
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.primary
         ) {
             Tab(
@@ -130,7 +127,8 @@ fun WorkoutScreen(
                 onStartEmptyWorkout = onStartEmptyWorkout,
                 onStartRoutine = onStartRoutine,
                 onResumeActiveWorkout = onResumeActiveWorkout,
-                onOpenCreateRoutine = { showCreateRoutineDialog = true }
+                onOpenCreateRoutine = { showCreateRoutineDialog = true },
+                onOpenAddActivity = onOpenAddActivity
             )
             1 -> ExercisesCatalogTabContent(
                 exercises = catalogExercises,
@@ -141,7 +139,10 @@ fun WorkoutScreen(
             2 -> WorkoutHistoryTabContent(
                 sessions = sessionsHistory,
                 prs = personalRecords,
-                onDeleteSession = onDeleteSession
+                quickWorkouts = quickWorkouts,
+                onDeleteSession = onDeleteSession,
+                onDeleteQuickWorkout = onDeleteQuickWorkout,
+                onOpenAddActivity = onOpenAddActivity
             )
         }
     }
@@ -174,11 +175,12 @@ private fun RoutinesTabContent(
     onStartEmptyWorkout: () -> Unit,
     onStartRoutine: (WorkoutRoutine) -> Unit,
     onResumeActiveWorkout: () -> Unit,
-    onOpenCreateRoutine: () -> Unit
+    onOpenCreateRoutine: () -> Unit,
+    onOpenAddActivity: () -> Unit = {}
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         // Active Session banner if running
@@ -207,7 +209,7 @@ private fun RoutinesTabContent(
                                     Icon(
                                         Icons.Default.PlayArrow,
                                         contentDescription = null,
-                                        tint = Color.White
+                                        tint = MaterialTheme.colorScheme.onPrimary
                                     )
                                 }
                             }
@@ -289,6 +291,18 @@ private fun RoutinesTabContent(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Начать тренировку", fontWeight = FontWeight.Bold)
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedButton(
+                        onClick = onOpenAddActivity,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Быстрая активность / кардио", fontWeight = FontWeight.Medium)
+                    }
                 }
             }
         }
@@ -359,13 +373,15 @@ private fun RoutineCardItem(
                     )
                 }
 
+                Spacer(modifier = Modifier.width(8.dp))
+
                 Button(
                     onClick = onStart,
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Начать")
+                    Text("Начать", maxLines = 1)
                 }
             }
 
@@ -377,7 +393,7 @@ private fun RoutineCardItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${routine.exercises.size} упражнений • Отдых: ${routine.defaultRestSeconds}с",
+                    text = "${pluralRuWorkout(routine.exercises.size, "упражнение", "упражнения", "упражнений")} • Отдых: ${routine.defaultRestSeconds} с",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -443,7 +459,7 @@ private fun ExercisesCatalogTabContent(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    label = { Text("Поиск упражнений...") },
+                    placeholder = { Text("Поиск упражнений", maxLines = 1) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
@@ -453,7 +469,7 @@ private fun ExercisesCatalogTabContent(
                 Button(
                     onClick = { showCreateExerciseDialog = true },
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     modifier = Modifier.height(56.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -522,7 +538,7 @@ private fun ExercisesCatalogTabContent(
                             Spacer(modifier = Modifier.height(8.dp))
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = PrimaryGreen.copy(alpha = 0.15f),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -536,7 +552,7 @@ private fun ExercisesCatalogTabContent(
                                         Box(
                                             modifier = Modifier
                                                 .size(10.dp)
-                                                .background(PrimaryGreen, CircleShape)
+                                                .background(MaterialTheme.colorScheme.primary, CircleShape)
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
@@ -547,7 +563,7 @@ private fun ExercisesCatalogTabContent(
                                         )
                                     }
                                     TextButton(onClick = { selectedMuscle = null }) {
-                                        Text("Сбросить", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                                        Text("Сбросить", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -570,7 +586,7 @@ private fun ExercisesCatalogTabContent(
                         label = { Text("Все снаряды") }
                     )
                 }
-                items(Equipment.values()) { eq ->
+                items(Equipment.entries) { eq ->
                     FilterChip(
                         selected = selectedEquipment == eq,
                         onClick = { selectedEquipment = if (selectedEquipment == eq) null else eq },
@@ -629,7 +645,7 @@ private fun ExercisesCatalogTabContent(
         }
 
         item {
-            Spacer(modifier = Modifier.height(72.dp))
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 
@@ -649,7 +665,10 @@ private fun ExercisesCatalogTabContent(
 private fun WorkoutHistoryTabContent(
     sessions: List<WorkoutSession>,
     prs: List<PersonalRecord>,
-    onDeleteSession: (Long) -> Unit
+    quickWorkouts: List<Workout> = emptyList(),
+    onDeleteSession: (Long) -> Unit,
+    onDeleteQuickWorkout: (Long) -> Unit = {},
+    onOpenAddActivity: () -> Unit = {}
 ) {
     val muscleWorkload = remember(sessions) {
         val map = mutableMapOf<MuscleGroup, Float>()
@@ -677,9 +696,68 @@ private fun WorkoutHistoryTabContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Quick Cardio & Daily Activities for selected day
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Активности за день (${quickWorkouts.size})",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                        TextButton(onClick = onOpenAddActivity) {
+                            Text("+ Добавить")
+                        }
+                    }
+                    if (quickWorkouts.isEmpty()) {
+                        Text(
+                            text = "Нет добавленных кардио или бытовых активностей",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        quickWorkouts.forEach { w ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(w.title, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = "${w.category.displayNameRu} • ${w.durationMinutes} мин • ${w.caloriesBurned.toInt()} ккал",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                IconButton(onClick = { onDeleteQuickWorkout(w.id) }) {
+                                    Icon(
+                                        Icons.Default.DeleteOutline,
+                                        contentDescription = "Удалить",
+                                        tint = MaterialTheme.colorScheme.outline
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // PRs Section
         if (prs.isNotEmpty()) {
             item {
@@ -740,7 +818,7 @@ private fun WorkoutHistoryTabContent(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Цветовая шкала показывает объем выполненных подходов",
+                            text = "Цветовая шкала показывает объём выполненных подходов",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -758,29 +836,34 @@ private fun WorkoutHistoryTabContent(
 
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        // Color Scale Legend explaining colors clearly
+                        // Legend synced with GymBodyMap active theme ramp
+                        val isDarkMap = LocalTetherDarkTheme.current
+                        val idleDot = if (isDarkMap) Color(0xFF3E4B41) else Color(0xFFC3D2C5)
+                        val lightDot = if (isDarkMap) Color(0xFF1B4B2C) else Color(0xFFBBD9BE)
+                        val medDot = if (isDarkMap) Color(0xFF2C7A44) else Color(0xFF488C58)
+                        val highDot = if (isDarkMap) Color(0xFF63D67F) else Color(0xFF255E32)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceAround,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(modifier = Modifier.size(10.dp).background(Color(0xFF3E4B41), CircleShape))
+                                Box(modifier = Modifier.size(10.dp).background(idleDot, CircleShape))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text("Отдых", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(modifier = Modifier.size(10.dp).background(Color(0xFFBBD9BE), CircleShape))
+                                Box(modifier = Modifier.size(10.dp).background(lightDot, CircleShape))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Легкая", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Лёгкая", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(modifier = Modifier.size(10.dp).background(Color(0xFF488C58), CircleShape))
+                                Box(modifier = Modifier.size(10.dp).background(medDot, CircleShape))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text("Средняя", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(modifier = Modifier.size(10.dp).background(Color(0xFF255E32), CircleShape))
+                                Box(modifier = Modifier.size(10.dp).background(highDot, CircleShape))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text("Высокая", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -800,7 +883,7 @@ private fun WorkoutHistoryTabContent(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Нагрузка по группам мышц (подходы)",
+                            text = "Подходы по группам мышц",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                         Spacer(modifier = Modifier.height(10.dp))
@@ -827,7 +910,7 @@ private fun WorkoutHistoryTabContent(
                                         modifier = Modifier
                                             .fillMaxWidth(fraction = (entry.value.toFloat() / maxSets).coerceIn(0.05f, 1f))
                                             .fillMaxHeight()
-                                            .background(PrimaryGreen, CircleShape)
+                                            .background(MaterialTheme.colorScheme.primary, CircleShape)
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(10.dp))
@@ -911,7 +994,7 @@ private fun WorkoutHistoryTabContent(
                                 Text(
                                     text = "-${session.caloriesBurned.toInt()} ккал",
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = Color(0xFFFF5722)
+                                    color = MaterialTheme.colorScheme.tertiary
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 IconButton(
@@ -975,7 +1058,7 @@ private fun ExerciseDetailsDialog(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = exercise.description.ifEmpty { "Правильная фиксация тела и контролируемое движение по всей амплитуде." },
+                    text = exercise.description.ifEmpty { "Техника выполнения пока не добавлена." },
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -1073,5 +1156,18 @@ private fun CreateCustomRoutineDialog(
             onDismiss = { showPicker = false }
         )
     }
+}
+
+private fun pluralRuWorkout(count: Int, one: String, few: String, many: String): String {
+    val n = kotlin.math.abs(count)
+    val mod100 = n % 100
+    val mod10 = n % 10
+    val word = when {
+        mod100 in 11..14 -> many
+        mod10 == 1 -> one
+        mod10 in 2..4 -> few
+        else -> many
+    }
+    return "$count $word"
 }
 

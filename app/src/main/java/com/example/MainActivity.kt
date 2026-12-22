@@ -27,7 +27,10 @@ class MainActivity : ComponentActivity() {
         useMonet = themeConfig.useMonet,
         palette = themeConfig.palette
       ) {
-        Surface(modifier = Modifier.fillMaxSize()) {
+        Surface(
+          modifier = Modifier.fillMaxSize(),
+          color = androidx.compose.material3.MaterialTheme.colorScheme.background
+        ) {
           MainScreen(viewModel = viewModel)
         }
       }

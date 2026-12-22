@@ -40,10 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.DailyNutrientStats
-import com.example.ui.theme.NutrientCarbs
-import com.example.ui.theme.NutrientFat
-import com.example.ui.theme.NutrientProtein
-import com.example.ui.theme.PrimaryGreen
+import com.example.ui.theme.LocalTetherColors
 
 @Composable
 fun CalorieSummaryCard(
@@ -60,6 +57,7 @@ fun CalorieSummaryCard(
     val fatAngle = (stats.totalFat * 9f / totalMacro) * 360f
     val carbsAngle = (stats.totalCarbs * 4f / totalMacro) * 360f
 
+    val colors = LocalTetherColors.current
     val animatedCalories by animateFloatAsState(
         targetValue = stats.totalCalories,
         label = "calAnim"
@@ -104,7 +102,7 @@ fun CalorieSummaryCard(
                             imageVector = Icons.Default.CalendarToday,
                             contentDescription = "Выбрать дату",
                             modifier = Modifier.size(14.dp),
-                            tint = PrimaryGreen
+                            tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
@@ -157,7 +155,7 @@ fun CalorieSummaryCard(
                         } else {
                             // Дуга белков
                             drawArc(
-                                color = NutrientProtein,
+                                color = colors.protein,
                                 startAngle = -90f,
                                 sweepAngle = (proteinAngle - 2f).coerceAtLeast(0f),
                                 useCenter = false,
@@ -165,7 +163,7 @@ fun CalorieSummaryCard(
                             )
                             // Дуга жиров
                             drawArc(
-                                color = NutrientFat,
+                                color = colors.fat,
                                 startAngle = -90f + proteinAngle,
                                 sweepAngle = (fatAngle - 2f).coerceAtLeast(0f),
                                 useCenter = false,
@@ -173,7 +171,7 @@ fun CalorieSummaryCard(
                             )
                             // Дуга углеводов
                             drawArc(
-                                color = NutrientCarbs,
+                                color = colors.carbs,
                                 startAngle = -90f + proteinAngle + fatAngle,
                                 sweepAngle = (carbsAngle - 2f).coerceAtLeast(0f),
                                 useCenter = false,
@@ -206,29 +204,29 @@ fun CalorieSummaryCard(
                     CalorieStatRow(
                         label = "Белки",
                         value = "${stats.totalProtein.toInt()} г (${stats.proteinEnergyPercent}%)",
-                        dotColor = NutrientProtein
+                        dotColor = colors.protein
                     )
                     CalorieStatRow(
                         label = "Жиры",
                         value = "${stats.totalFat.toInt()} г (${stats.fatEnergyPercent}%)",
-                        dotColor = NutrientFat
+                        dotColor = colors.fat
                     )
                     CalorieStatRow(
                         label = "Углеводы",
                         value = "${stats.totalCarbs.toInt()} г (${stats.carbsEnergyPercent}%)",
-                        dotColor = NutrientCarbs
+                        dotColor = colors.carbs
                     )
                     if (stats.totalBurnedCalories > 0) {
                         CalorieStatRow(
                             label = "Активность",
                             value = "-${stats.totalBurnedCalories.toInt()} ккал",
-                            dotColor = Color(0xFFFF5722)
+                            dotColor = MaterialTheme.colorScheme.tertiary
                         )
                     }
                     CalorieStatRow(
                         label = "Вода",
                         value = "${stats.waterConsumedMl} мл",
-                        dotColor = Color(0xFF03A9F4)
+                        dotColor = colors.water
                     )
                 }
             }
@@ -244,21 +242,21 @@ fun CalorieSummaryCard(
                     name = "Белки",
                     grams = stats.totalProtein,
                     percent = stats.proteinEnergyPercent,
-                    color = NutrientProtein,
+                    color = colors.protein,
                     modifier = Modifier.weight(1f)
                 )
                 MacroPill(
                     name = "Жиры",
                     grams = stats.totalFat,
                     percent = stats.fatEnergyPercent,
-                    color = NutrientFat,
+                    color = colors.fat,
                     modifier = Modifier.weight(1f)
                 )
                 MacroPill(
                     name = "Углеводы",
                     grams = stats.totalCarbs,
                     percent = stats.carbsEnergyPercent,
-                    color = NutrientCarbs,
+                    color = colors.carbs,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -273,23 +271,26 @@ private fun CalorieStatRow(label: String, value: String, dotColor: Color) {
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
             Box(
                 modifier = Modifier
                     .size(8.dp)
                     .background(dotColor, CircleShape)
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
             )
         }
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1
         )
     }
 }

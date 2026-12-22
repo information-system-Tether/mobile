@@ -42,11 +42,45 @@ interface FoodDao {
     @Query("SELECT * FROM custom_products ORDER BY id DESC")
     fun getAllCustomProducts(): Flow<List<CustomProductEntity>>
 
-    @Query("SELECT * FROM custom_products WHERE name LIKE '%' || :query || '%'")
+    @Query("SELECT * FROM custom_products WHERE isBaseCatalog = 0 ORDER BY id DESC")
+    suspend fun getUserCustomProductsList(): List<CustomProductEntity>
+
+    @Query("SELECT * FROM custom_products WHERE isBaseCatalog = 0 AND isSynced = 0")
+    suspend fun getUnsyncedCustomProducts(): List<CustomProductEntity>
+
+    @Query("SELECT * FROM custom_products WHERE isBaseCatalog = 0 AND isSynced = 1")
+    suspend fun getSyncedUserProducts(): List<CustomProductEntity>
+
+    @Query("SELECT * FROM custom_products WHERE id = :id LIMIT 1")
+    suspend fun getCustomProductById(id: Long): CustomProductEntity?
+
+    @Query("SELECT * FROM custom_products WHERE isBaseCatalog = 0 AND serverProductId = :serverId LIMIT 1")
+    suspend fun getCustomProductByServerId(serverId: Int): CustomProductEntity?
+
+    @Query("SELECT * FROM custom_products WHERE isBaseCatalog = 0 AND name = :name LIMIT 1")
+    suspend fun getUserProductByName(name: String): CustomProductEntity?
+
+    @Query("SELECT * FROM custom_products WHERE name LIKE '%' || :query || '%' ESCAPE '\\'")
     suspend fun searchCustomProducts(query: String): List<CustomProductEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCustomProduct(product: CustomProductEntity): Long
+
+    @Query("DELETE FROM custom_products WHERE id = :id")
+    suspend fun deleteCustomProductById(id: Long)
+
+    // Logged foods sync helpers
+    @Query("SELECT * FROM logged_foods WHERE id = :id LIMIT 1")
+    suspend fun getLoggedFoodById(id: Long): LoggedFoodEntity?
+
+    @Query("SELECT * FROM logged_foods WHERE serverEntryId = :serverEntryId LIMIT 1")
+    suspend fun getLoggedFoodByServerId(serverEntryId: Int): LoggedFoodEntity?
+
+    @Query("SELECT * FROM logged_foods WHERE isSynced = 0")
+    suspend fun getUnsyncedLoggedFoods(): List<LoggedFoodEntity>
+
+    @Query("SELECT * FROM logged_foods WHERE isSynced = 1")
+    suspend fun getSyncedLoggedFoods(): List<LoggedFoodEntity>
 
     // Goals
     @Query("SELECT * FROM daily_goals WHERE id = 1 LIMIT 1")
@@ -62,6 +96,41 @@ interface FoodDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun setWaterLog(waterLog: WaterLogEntity)
 
+    // Granular Water Entries
+    @Query("SELECT * FROM water_entries WHERE date = :date ORDER BY timestamp DESC")
+    fun getWaterEntriesForDate(date: String): Flow<List<WaterEntryEntity>>
+
+    @Query("SELECT * FROM water_entries WHERE date = :date ORDER BY timestamp DESC")
+    suspend fun getWaterEntriesForDateList(date: String): List<WaterEntryEntity>
+
+    @Query("SELECT * FROM water_entries WHERE id = :id LIMIT 1")
+    suspend fun getWaterEntryById(id: Long): WaterEntryEntity?
+
+    @Query("SELECT * FROM water_entries WHERE serverEntryId = :serverId LIMIT 1")
+    suspend fun getWaterEntryByServerId(serverId: Int): WaterEntryEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertWaterEntry(entry: WaterEntryEntity): Long
+
+    @Query("DELETE FROM water_entries WHERE id = :id")
+    suspend fun deleteWaterEntryById(id: Long)
+
+    // Weight Logs
+    @Query("SELECT * FROM weight_logs ORDER BY date ASC")
+    fun getAllWeightLogs(): Flow<List<WeightEntryEntity>>
+
+    @Query("SELECT * FROM weight_logs WHERE date BETWEEN :startDate AND :endDate ORDER BY date ASC")
+    fun getWeightLogsBetweenDates(startDate: String, endDate: String): Flow<List<WeightEntryEntity>>
+
+    @Query("SELECT * FROM weight_logs WHERE date = :date LIMIT 1")
+    suspend fun getWeightLogForDate(date: String): WeightEntryEntity?
+
+    @Query("SELECT * FROM weight_logs WHERE isSynced = 0 ORDER BY date ASC")
+    suspend fun getUnsyncedWeightLogs(): List<WeightEntryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWeightLog(entry: WeightEntryEntity)
+
     // Stats and Counts for Cloud Sync
     @Query("SELECT * FROM logged_foods")
     suspend fun getAllLoggedFoodsList(): List<LoggedFoodEntity>
@@ -72,7 +141,7 @@ interface FoodDao {
     @Query("SELECT COUNT(*) FROM logged_foods")
     suspend fun getTotalLoggedFoodsCount(): Int
 
-    @Query("SELECT COUNT(*) FROM custom_products")
+    @Query("SELECT COUNT(*) FROM custom_products WHERE isBaseCatalog = 0")
     suspend fun getTotalCustomProductsCount(): Int
 
     @Query("SELECT COUNT(*) FROM water_logs")

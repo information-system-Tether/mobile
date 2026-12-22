@@ -41,13 +41,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.NutrientWater
 
 @Composable
 fun WaterTrackerCard(
@@ -74,17 +72,17 @@ fun WaterTrackerCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                     Box(
                         modifier = Modifier
                             .size(38.dp)
-                            .background(NutrientWater.copy(alpha = 0.15f), CircleShape),
+                            .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.LocalDrink,
                             contentDescription = "Вода",
-                            tint = NutrientWater,
+                            tint = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -113,12 +111,12 @@ fun WaterTrackerCard(
                         onClick = { showAddDialog = true },
                         modifier = Modifier
                             .size(36.dp)
-                            .background(NutrientWater.copy(alpha = 0.15f), CircleShape)
+                            .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f), CircleShape)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = "Добавить воду",
-                            tint = NutrientWater,
+                            tint = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -155,8 +153,8 @@ fun WaterTrackerCard(
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(CircleShape),
-                color = NutrientWater,
-                trackColor = NutrientWater.copy(alpha = 0.15f),
+                color = MaterialTheme.colorScheme.secondary,
+                trackColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f),
                 strokeCap = StrokeCap.Round
             )
         }
@@ -230,8 +228,8 @@ private fun AddWaterDialog(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = NutrientWater,
-                        focusedLabelColor = NutrientWater
+                        focusedBorderColor = MaterialTheme.colorScheme.secondary,
+                        focusedLabelColor = MaterialTheme.colorScheme.secondary
                     )
                 )
             }
@@ -245,10 +243,13 @@ private fun AddWaterDialog(
                     }
                 },
                 enabled = customAmountText.toIntOrNull()?.let { it > 0 } == true,
-                colors = ButtonDefaults.buttonColors(containerColor = NutrientWater),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary
+                ),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Text("Добавить", fontWeight = FontWeight.Bold, color = Color.White)
+                Text("Добавить", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -269,7 +270,7 @@ private fun WaterPresetChip(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(10.dp),
-        color = NutrientWater.copy(alpha = 0.12f),
+        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f),
         modifier = modifier
     ) {
         Column(
@@ -279,7 +280,7 @@ private fun WaterPresetChip(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = NutrientWater
+                color = MaterialTheme.colorScheme.secondary
             )
             Text(
                 text = sub,

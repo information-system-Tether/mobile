@@ -104,7 +104,8 @@ data class ProductResponse(
 @JsonClass(generateAdapter = true)
 data class SheetCreate(
     @Json(name = "sheet_date") val sheetDate: String, // YYYY-MM-DD
-    @Json(name = "weight") val weight: Float? = null
+    @Json(name = "weight") val weight: Float? = null,
+    @Json(name = "steps") val steps: Int? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -147,12 +148,27 @@ data class SheetResponse(
     @Json(name = "user_id") val userId: Int,
     @Json(name = "sheet_date") val sheetDate: String,
     @Json(name = "weight") val weight: Float? = null,
+    @Json(name = "steps") val steps: Int = 0,
     @Json(name = "total_calories") val totalCalories: Float = 0f,
     @Json(name = "total_fats") val totalFats: Float = 0f,
     @Json(name = "total_proteins") val totalProteins: Float = 0f,
     @Json(name = "total_carbs") val totalCarbs: Float = 0f,
     @Json(name = "total_water") val totalWater: Float = 0f,
     @Json(name = "entries") val entries: List<EntryResponse> = emptyList()
+)
+
+// Favorites DTOs
+@JsonClass(generateAdapter = true)
+data class FavoriteCreate(
+    @Json(name = "base_product_id") val baseProductId: Int? = null,
+    @Json(name = "user_product_id") val userProductId: Int? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class FavoriteResponse(
+    @Json(name = "id") val id: Int,
+    @Json(name = "base_product_id") val baseProductId: Int? = null,
+    @Json(name = "user_product_id") val userProductId: Int? = null
 )
 
 // Full Sync DTOs
@@ -168,11 +184,77 @@ data class SyncDataRequest(
 data class SyncResponse(
     @Json(name = "health") val health: HealthProfileResponse? = null,
     @Json(name = "products") val products: List<ProductResponse> = emptyList(),
+    @Json(name = "favorites") val favorites: List<FavoriteResponse> = emptyList(),
     @Json(name = "sheets") val sheets: List<SheetResponse> = emptyList()
 )
 
 @JsonClass(generateAdapter = true)
 data class SyncStatusResponse(
     @Json(name = "status") val status: String
+)
+
+@JsonClass(generateAdapter = true)
+data class EntryUpdate(
+    @Json(name = "title") val title: String? = null,
+    @Json(name = "quantity_grams") val quantityGrams: Float? = null,
+    @Json(name = "calories") val calories: Float? = null,
+    @Json(name = "fats") val fats: Float? = null,
+    @Json(name = "proteins") val proteins: Float? = null,
+    @Json(name = "carbs") val carbs: Float? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class ProductUpdate(
+    @Json(name = "name") val name: String? = null,
+    @Json(name = "description") val description: String? = null,
+    @Json(name = "product_type") val productType: String? = null,
+    @Json(name = "calories") val calories: Float? = null,
+    @Json(name = "fats") val fats: Float? = null,
+    @Json(name = "proteins") val proteins: Float? = null,
+    @Json(name = "carbs") val carbs: Float? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class SheetUpdate(
+    @Json(name = "weight") val weight: Float? = null,
+    @Json(name = "steps") val steps: Int? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class RecommendationItemDto(
+    @Json(name = "category") val category: String,
+    @Json(name = "title") val title: String,
+    @Json(name = "short_summary") val shortSummary: String,
+    @Json(name = "detailed_explanation") val detailedExplanation: String,
+    @Json(name = "tag") val tag: String,
+    @Json(name = "priority") val priority: String = "medium"
+)
+
+@JsonClass(generateAdapter = true)
+data class RecommendationsResponseDto(
+    @Json(name = "date") val date: String,
+    @Json(name = "recommendations") val recommendations: List<RecommendationItemDto> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class KbArticleDto(
+    @Json(name = "id") val id: Int,
+    @Json(name = "question") val question: String,
+    @Json(name = "answer") val answer: String,
+    @Json(name = "category") val category: String,
+    @Json(name = "block") val block: String? = null,
+    @Json(name = "tags") val tags: String? = null,
+    @Json(name = "created_at") val createdAt: String? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class KbPaginatedResponseDto(
+    @Json(name = "items") val items: List<KbArticleDto> = emptyList(),
+    @Json(name = "total") val total: Int = 0,
+    @Json(name = "page") val page: Int = 1,
+    @Json(name = "page_size") val pageSize: Int = 10,
+    @Json(name = "total_pages") val totalPages: Int = 1,
+    @Json(name = "has_next") val hasNext: Boolean = false,
+    @Json(name = "has_prev") val hasPrev: Boolean = false
 )
 

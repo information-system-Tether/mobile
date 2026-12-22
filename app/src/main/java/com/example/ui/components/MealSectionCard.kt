@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -32,14 +33,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.LoggedFood
 import com.example.data.model.MealType
-import com.example.ui.theme.NutrientCarbs
-import com.example.ui.theme.NutrientFat
-import com.example.ui.theme.NutrientProtein
-import com.example.ui.theme.PrimaryGreen
+import com.example.ui.theme.LocalTetherColors
 
 @Composable
 fun MealSectionCard(
@@ -47,6 +46,8 @@ fun MealSectionCard(
     items: List<LoggedFood>,
     onAddClick: () -> Unit,
     onDeleteItem: (LoggedFood) -> Unit,
+    onEditItem: ((LoggedFood) -> Unit)? = null,
+    mealCaloriesGoal: Int? = null,
     modifier: Modifier = Modifier
 ) {
     val totalCalories = items.sumOf { it.calories.toDouble() }.toInt()
@@ -67,17 +68,20 @@ fun MealSectionCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .background(PrimaryGreen.copy(alpha = 0.12f), CircleShape),
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = mealType.icon,
                             contentDescription = mealType.displayNameRu,
-                            tint = PrimaryGreen,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -86,35 +90,41 @@ fun MealSectionCard(
                         Text(
                             text = mealType.displayNameRu,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         if (items.isNotEmpty()) {
                             Text(
-                                text = "Б: ${totalProtein}г • Ж: ${totalFat}г • У: ${totalCarbs}г",
+                                text = "Б: $totalProtein · Ж: $totalFat · У: $totalCarbs г",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
                             )
                         }
                     }
                 }
 
+                Spacer(modifier = Modifier.width(8.dp))
+
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "$totalCalories ккал",
+                        text = if (mealCaloriesGoal != null && mealCaloriesGoal > 0) "$totalCalories / $mealCaloriesGoal ккал" else "$totalCalories ккал",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = if (totalCalories > 0) PrimaryGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (totalCalories > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     IconButton(
                         onClick = onAddClick,
                         modifier = Modifier
                             .size(36.dp)
-                            .background(PrimaryGreen.copy(alpha = 0.15f), CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), CircleShape)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = "Добавить в ${mealType.displayNameRu}",
-                            tint = PrimaryGreen,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -131,6 +141,7 @@ fun MealSectionCard(
                     items.forEach { food ->
                         LoggedFoodItemRow(
                             food = food,
+                            onEdit = onEditItem?.let { editFn -> { editFn(food) } },
                             onDelete = { onDeleteItem(food) }
                         )
                     }
@@ -141,7 +152,7 @@ fun MealSectionCard(
                     onClick = onAddClick,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryGreen)
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
@@ -162,6 +173,7 @@ fun MealSectionCard(
 @Composable
 private fun LoggedFoodItemRow(
     food: LoggedFood,
+    onEdit: (() -> Unit)? = null,
     onDelete: () -> Unit
 ) {
     Row(
@@ -177,6 +189,7 @@ private fun LoggedFoodItemRow(
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onSurface
             )
+            val colors = LocalTetherColors.current
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "${food.weightGrams.toInt()} г",
@@ -185,21 +198,21 @@ private fun LoggedFoodItemRow(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Б: ${food.protein.toInt()}г",
+                    text = "Б: ${food.protein.toInt()}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = NutrientProtein
+                    color = colors.protein
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Ж: ${food.fat.toInt()}г",
+                    text = "Ж: ${food.fat.toInt()}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = NutrientFat
+                    color = colors.fat
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "У: ${food.carbs.toInt()}г",
+                    text = "У: ${food.carbs.toInt()}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = NutrientCarbs
+                    color = colors.carbs
                 )
             }
         }
@@ -210,6 +223,19 @@ private fun LoggedFoodItemRow(
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface
             )
+            if (onEdit != null) {
+                IconButton(
+                    onClick = onEdit,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Редактировать ${food.name}",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
+            }
             IconButton(
                 onClick = onDelete,
                 modifier = Modifier.size(32.dp)
@@ -230,6 +256,7 @@ fun UnifiedFoodSectionCard(
     items: List<LoggedFood>,
     onAddClick: () -> Unit,
     onDeleteItem: (LoggedFood) -> Unit,
+    onEditItem: ((LoggedFood) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val totalCalories = items.sumOf { it.calories.toDouble() }.toInt()
@@ -254,13 +281,13 @@ fun UnifiedFoodSectionCard(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .background(PrimaryGreen.copy(alpha = 0.12f), CircleShape),
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Restaurant,
                             contentDescription = "Питание",
-                            tint = PrimaryGreen,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -291,7 +318,7 @@ fun UnifiedFoodSectionCard(
                     Text(
                         text = "$totalCalories ккал",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = PrimaryGreen
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -315,6 +342,7 @@ fun UnifiedFoodSectionCard(
                     }
                     LoggedFoodItemRow(
                         food = food,
+                        onEdit = onEditItem?.let { editFn -> { editFn(food) } },
                         onDelete = { onDeleteItem(food) }
                     )
                 }

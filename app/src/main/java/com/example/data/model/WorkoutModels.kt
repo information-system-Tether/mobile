@@ -41,8 +41,8 @@ enum class MuscleGroup(val displayNameRu: String, val gymManeId: String) {
 enum class Equipment(val displayNameRu: String) {
     BARBELL("Штанга"),
     DUMBBELL("Гантели"),
-    MACHINE("Тренажер"),
-    CABLE("Блочный тренажер"),
+    MACHINE("Тренажёр"),
+    CABLE("Блочный тренажёр"),
     BODYWEIGHT("Свой вес"),
     OTHER("Другое")
 }

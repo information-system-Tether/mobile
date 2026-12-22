@@ -35,7 +35,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.Equipment
 import com.example.data.model.MuscleGroup
-import com.example.ui.theme.PrimaryGreen
 
 @Composable
 fun CreateCustomExerciseDialog(
@@ -60,7 +59,7 @@ fun CreateCustomExerciseDialog(
                 Icon(
                     imageVector = Icons.Default.FitnessCenter,
                     contentDescription = null,
-                    tint = PrimaryGreen
+                    tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.padding(start = 8.dp))
                 Text(
@@ -120,7 +119,7 @@ fun CreateCustomExerciseDialog(
                             expanded = showMuscleMenu,
                             onDismissRequest = { showMuscleMenu = false }
                         ) {
-                            MuscleGroup.values().forEach { mg ->
+                            MuscleGroup.entries.forEach { mg ->
                                 DropdownMenuItem(
                                     text = { Text(mg.displayNameRu) },
                                     onClick = {
@@ -167,7 +166,7 @@ fun CreateCustomExerciseDialog(
                             expanded = showEquipmentMenu,
                             onDismissRequest = { showEquipmentMenu = false }
                         ) {
-                            Equipment.values().forEach { eq ->
+                            Equipment.entries.forEach { eq ->
                                 DropdownMenuItem(
                                     text = { Text(eq.displayNameRu) },
                                     onClick = {
@@ -199,7 +198,10 @@ fun CreateCustomExerciseDialog(
                 },
                 enabled = name.isNotBlank(),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
                 Text("Сохранить", fontWeight = FontWeight.Bold)
             }

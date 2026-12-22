@@ -11,6 +11,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -64,21 +67,17 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.api.tether.HealthProfileResponse
+import com.example.data.api.tether.RecommendationItemDto
 import com.example.data.model.DailyNutrientStats
 import com.example.data.model.DayStatsSummary
 import com.example.data.model.InsightCategory
 import com.example.data.model.SmartInsight
 import com.example.data.model.WeeklyAnalytics
-import com.example.ui.theme.NutrientCalories
-import com.example.ui.theme.NutrientCarbs
-import com.example.ui.theme.NutrientFat
-import com.example.ui.theme.NutrientProtein
-import com.example.ui.theme.NutrientWater
-import com.example.ui.theme.PrimaryGreen
+import com.example.ui.theme.LocalTetherColors
 
 @Composable
 fun StatsAndAdviceScreen(
@@ -86,6 +85,7 @@ fun StatsAndAdviceScreen(
     weeklyAnalytics: WeeklyAnalytics,
     smartInsights: List<SmartInsight>,
     healthProfile: HealthProfileResponse,
+    serverAdvice: List<RecommendationItemDto> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     var selectedCategory by remember { mutableStateOf(InsightCategory.ALL) }
@@ -100,7 +100,7 @@ fun StatsAndAdviceScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 90.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // 1. Верхний заголовок и сводка
@@ -158,6 +158,60 @@ fun StatsAndAdviceScreen(
         items(filteredInsights, key = { it.id }) { insight ->
             InsightItemCard(insight = insight)
         }
+
+        if (serverAdvice.isNotEmpty() && selectedCategory == InsightCategory.ALL) {
+            item {
+                Text(
+                    text = "Дополнительные советы (${serverAdvice.size})",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+            }
+            items(serverAdvice) { rec ->
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = rec.title,
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    text = rec.tag,
+                                    fontSize = 10.sp,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = rec.shortSummary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = rec.detailedExplanation,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -182,29 +236,32 @@ private fun ScreenHeader(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .background(PrimaryGreen.copy(alpha = 0.14f), CircleShape),
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.QueryStats,
                             contentDescription = null,
-                            tint = PrimaryGreen,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Статистика и советы",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Комплексная аналитика рациона",
+                            text = "Рацион, вода и активность",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -221,9 +278,9 @@ private fun ScreenHeader(
                 }
                 val statusColor = when {
                     todayCalories == 0f -> MaterialTheme.colorScheme.onSurfaceVariant
-                    diff in -150f..150f -> PrimaryGreen
-                    diff < -150f -> NutrientCalories
-                    else -> Color(0xFFE11D48)
+                    diff in -150f..150f -> MaterialTheme.colorScheme.primary
+                    diff < -150f -> MaterialTheme.colorScheme.tertiary
+                    else -> MaterialTheme.colorScheme.error
                 }
 
                 Surface(
@@ -243,7 +300,9 @@ private fun ScreenHeader(
 
             // 3 ключевые метрики в ряд
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 MetricMiniCard(
@@ -251,24 +310,24 @@ private fun ScreenHeader(
                     value = "${todayCalories.toInt()}",
                     unit = "ккал",
                     subtitle = "из ${targetCalories.toInt()}",
-                    color = PrimaryGreen,
-                    modifier = Modifier.weight(1f)
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f).fillMaxHeight()
                 )
                 MetricMiniCard(
-                    title = "В среднем",
+                    title = "Среднее",
                     value = "${weeklyAvgCalories.toInt()}",
-                    unit = "ккал/день",
+                    unit = "ккал",
                     subtitle = "за 7 дней",
-                    color = NutrientCalories,
-                    modifier = Modifier.weight(1f)
+                    color = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.weight(1f).fillMaxHeight()
                 )
                 MetricMiniCard(
                     title = "Сожжено",
                     value = "${activeBurn.toInt()}",
                     unit = "ккал",
                     subtitle = "активность",
-                    color = Color(0xFFE11D48),
-                    modifier = Modifier.weight(1f)
+                    color = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.weight(1f).fillMaxHeight()
                 )
             }
         }
@@ -300,13 +359,15 @@ private fun MetricMiniCard(
                 Text(
                     text = value,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = color
+                    color = color,
+                    maxLines = 1
                 )
                 Spacer(modifier = Modifier.width(3.dp))
                 Text(
                     text = unit,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
                     modifier = Modifier.padding(bottom = 2.dp)
                 )
             }
@@ -320,6 +381,7 @@ private fun MetricMiniCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WeeklyCaloriesCard(
     weeklyAnalytics: WeeklyAnalytics,
@@ -345,26 +407,28 @@ private fun WeeklyCaloriesCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Динамика калорий за неделю",
+                        text = "Калории за неделю",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Соблюдение плана: ${weeklyAnalytics.calorieCompliancePercent}% дней",
+                        text = "В пределах цели: ${weeklyAnalytics.calorieCompliancePercent}%",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = PrimaryGreen.copy(alpha = 0.1f)
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
                 ) {
                     Text(
-                        text = "Цель: ${targetCalories.toInt()} ккал",
+                        text = "Цель: ${targetCalories.toInt()}",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = PrimaryGreen,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -378,8 +442,7 @@ private fun WeeklyCaloriesCard(
                     .fillMaxWidth()
                     .height(160.dp)
             ) {
-                val outlineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                val targetLineColor = PrimaryGreen.copy(alpha = 0.7f)
+                val targetLineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
 
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val w = size.width
@@ -406,9 +469,9 @@ private fun WeeklyCaloriesCard(
                         val isMet = day.calories in (targetCalories * 0.85f)..(targetCalories * 1.15f)
                         val barColor = when {
                             day.calories == 0f -> MaterialTheme.colorScheme.surfaceVariant
-                            isMet -> PrimaryGreen
-                            day.calories > targetCalories -> Color(0xFFE11D48)
-                            else -> NutrientCalories
+                            isMet -> MaterialTheme.colorScheme.primary
+                            day.calories > targetCalories -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.tertiary
                         }
 
                         Column(
@@ -439,7 +502,7 @@ private fun WeeklyCaloriesCard(
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                     fontSize = 11.sp
                                 ),
-                                color = if (isSelected) PrimaryGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -456,18 +519,18 @@ private fun WeeklyCaloriesCard(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
+                        FlowRow(
                             modifier = Modifier.padding(10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = "${day.dayOfWeek} (${day.date}):",
+                                text = "${day.dayOfWeek} (${day.date})",
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "${day.calories.toInt()} ккал  •  Б: ${day.protein.toInt()}г  •  Вода: ${day.waterMl}мл",
+                                text = "${day.calories.toInt()} ккал · Б: ${day.protein.toInt()} г · Вода: ${day.waterMl} мл",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -502,12 +565,12 @@ private fun MacroBalanceCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Баланс макронутриентов (БЖУ)",
+                    text = "Баланс БЖУ",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Суточный срез",
+                    text = "Сегодня",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -516,6 +579,7 @@ private fun MacroBalanceCard(
             Spacer(modifier = Modifier.height(14.dp))
 
             // Составная полоса энергии БЖУ
+            val colors = LocalTetherColors.current
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -528,9 +592,9 @@ private fun MacroBalanceCard(
                     val fWeight = (stats.totalFat * 9f / totalMacroKcal).coerceIn(0f, 1f)
                     val cWeight = (stats.totalCarbs * 4f / totalMacroKcal).coerceIn(0f, 1f)
 
-                    if (pWeight > 0f) Box(modifier = Modifier.fillMaxHeight().weight(pWeight).background(NutrientProtein))
-                    if (fWeight > 0f) Box(modifier = Modifier.fillMaxHeight().weight(fWeight).background(NutrientFat))
-                    if (cWeight > 0f) Box(modifier = Modifier.fillMaxHeight().weight(cWeight).background(NutrientCarbs))
+                    if (pWeight > 0f) Box(modifier = Modifier.fillMaxHeight().weight(pWeight).background(colors.protein))
+                    if (fWeight > 0f) Box(modifier = Modifier.fillMaxHeight().weight(fWeight).background(colors.fat))
+                    if (cWeight > 0f) Box(modifier = Modifier.fillMaxHeight().weight(cWeight).background(colors.carbs))
                 }
             }
 
@@ -546,7 +610,7 @@ private fun MacroBalanceCard(
                     currentGrams = stats.totalProtein,
                     targetGrams = healthProfile.targetProteins,
                     energyPercent = proteinPercent,
-                    color = NutrientProtein,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f)
                 )
                 MacroDetailPill(
@@ -554,7 +618,7 @@ private fun MacroBalanceCard(
                     currentGrams = stats.totalFat,
                     targetGrams = healthProfile.targetFats,
                     energyPercent = fatPercent,
-                    color = NutrientFat,
+                    color = colors.fat,
                     modifier = Modifier.weight(1f)
                 )
                 MacroDetailPill(
@@ -562,7 +626,7 @@ private fun MacroBalanceCard(
                     currentGrams = stats.totalCarbs,
                     targetGrams = healthProfile.targetCarbs,
                     energyPercent = carbsPercent,
-                    color = NutrientCarbs,
+                    color = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -637,17 +701,20 @@ private fun HydrationCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .background(NutrientWater.copy(alpha = 0.15f), CircleShape),
+                            .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.WaterDrop,
                             contentDescription = null,
-                            tint = NutrientWater,
+                            tint = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -659,17 +726,18 @@ private fun HydrationCard(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Процент гидратации: $hydrationPercent%",
+                            text = "$hydrationPercent% цели",
                             style = MaterialTheme.typography.bodySmall,
-                            color = NutrientWater
+                            color = MaterialTheme.colorScheme.secondary
                         )
                     }
                 }
-
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "$currentWater / $targetWater мл",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
                 )
             }
 
@@ -682,15 +750,15 @@ private fun HydrationCard(
                     .fillMaxWidth()
                     .height(10.dp)
                     .clip(RoundedCornerShape(5.dp)),
-                color = NutrientWater,
-                trackColor = NutrientWater.copy(alpha = 0.15f)
+                color = MaterialTheme.colorScheme.secondary,
+                trackColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f)
             )
 
             Spacer(modifier = Modifier.height(14.dp))
 
             // Мини-индикаторы воды за 7 дней
             Text(
-                text = "Недельная динамика гидратации:",
+                text = "За 7 дней",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -712,7 +780,8 @@ private fun HydrationCard(
                                 .size(24.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (isDone) NutrientWater else NutrientWater.copy(alpha = 0.2f)
+                                    if (isDone) MaterialTheme.colorScheme.secondary
+                                    else MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -720,7 +789,7 @@ private fun HydrationCard(
                                 Icon(
                                     imageVector = Icons.Default.CheckCircle,
                                     contentDescription = null,
-                                    tint = Color.White,
+                                    tint = MaterialTheme.colorScheme.onSecondary,
                                     modifier = Modifier.size(14.dp)
                                 )
                             } else {
@@ -753,7 +822,6 @@ private fun ActivityAndStepsCard(
     val stepGoal = dailyStats.goals.stepGoal.coerceAtLeast(1000)
     val stepPercent = ((steps.toFloat() / stepGoal.toFloat()) * 100f).toInt()
     val burnedSteps = dailyStats.stepsBurnedCalories
-    val totalBurned = dailyStats.totalBurnedCalories
 
     Card(
         shape = RoundedCornerShape(22.dp),
@@ -767,17 +835,20 @@ private fun ActivityAndStepsCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .background(Color(0xFFE11D48).copy(alpha = 0.15f), CircleShape),
+                            .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.DirectionsWalk,
                             contentDescription = null,
-                            tint = Color(0xFFE11D48),
+                            tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -789,17 +860,18 @@ private fun ActivityAndStepsCard(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Цель: $stepGoal шагов  ($stepPercent%)",
+                            text = "Цель: $stepGoal ($stepPercent%)",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "$steps",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
                 )
             }
 
@@ -811,8 +883,8 @@ private fun ActivityAndStepsCard(
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(RoundedCornerShape(4.dp)),
-                color = Color(0xFFE11D48),
-                trackColor = Color(0xFFE11D48).copy(alpha = 0.15f)
+                color = MaterialTheme.colorScheme.tertiary,
+                trackColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f)
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -822,14 +894,19 @@ private fun ActivityAndStepsCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Сожжено за шаги: ${burnedSteps.toInt()} ккал",
+                    text = "Расход за шаги: ${burnedSteps.toInt()} ккал",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "В среднем: $weeklyAvgSteps шаг/день",
+                    text = "Среднее: $weeklyAvgSteps/день",
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = PrimaryGreen
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1
                 )
             }
         }
@@ -849,12 +926,12 @@ private fun InsightsHeader(
         ) {
             Column {
                 Text(
-                    text = "Персональные советы",
+                    text = "Советы",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Smart Insights на основе ваших данных",
+                    text = "По вашим записям",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -867,7 +944,7 @@ private fun InsightsHeader(
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(InsightCategory.values()) { category ->
+            items(InsightCategory.entries) { category ->
                 val isSelected = selectedCategory == category
                 FilterChip(
                     selected = isSelected,
@@ -877,12 +954,13 @@ private fun InsightsHeader(
                             text = category.displayName,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                            )
+                            ),
+                            maxLines = 1
                         )
                     },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = PrimaryGreen,
-                        selectedLabelColor = Color.White,
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
@@ -896,11 +974,11 @@ private fun InsightsHeader(
 @Composable
 private fun InsightItemCard(insight: SmartInsight) {
     val (icon, accentColor) = when (insight.category) {
-        InsightCategory.CALORIES -> Pair(Icons.Default.LocalFireDepartment, NutrientCalories)
-        InsightCategory.WATER -> Pair(Icons.Default.WaterDrop, NutrientWater)
-        InsightCategory.PROTEIN -> Pair(Icons.Default.EggAlt, NutrientProtein)
-        InsightCategory.RECOVERY -> Pair(Icons.Default.Bedtime, Color(0xFF8B5CF6))
-        else -> Pair(Icons.Default.Info, PrimaryGreen)
+        InsightCategory.CALORIES -> Pair(Icons.Default.LocalFireDepartment, MaterialTheme.colorScheme.tertiary)
+        InsightCategory.WATER -> Pair(Icons.Default.WaterDrop, MaterialTheme.colorScheme.secondary)
+        InsightCategory.PROTEIN -> Pair(Icons.Default.EggAlt, MaterialTheme.colorScheme.primary)
+        InsightCategory.RECOVERY -> Pair(Icons.Default.Bedtime, MaterialTheme.colorScheme.secondary)
+        else -> Pair(Icons.Default.Info, MaterialTheme.colorScheme.primary)
     }
 
     Card(

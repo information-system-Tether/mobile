@@ -6,6 +6,7 @@ import com.example.data.model.GpxTrack
 import com.example.data.model.TrackPoint
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -15,15 +16,34 @@ import kotlin.math.sqrt
 
 object GpxParser {
 
+    private const val MAX_GPX_BYTES = 5 * 1024 * 1024
+    private const val MAX_GPX_POINTS = 25000
+
     fun parse(inputStream: InputStream, fallbackTitle: String = "Новый маршрут"): GpxTrack {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        var total = 0
+        while (total <= MAX_GPX_BYTES) {
+            val n = inputStream.read(buf, 0, minOf(buf.size, MAX_GPX_BYTES + 1 - total))
+            if (n <= 0) break
+            out.write(buf, 0, n)
+            total += n
+        }
+        val rawBytes = out.toByteArray()
+        require(rawBytes.size <= MAX_GPX_BYTES) { "GPX файл превышает 5 МБ" }
+
         val points = mutableListOf<TrackPoint>()
         var trackName: String? = null
         var trackDesc: String? = null
 
         val factory = XmlPullParserFactory.newInstance()
         factory.isNamespaceAware = false
+        try {
+            factory.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
+        } catch (_: Exception) {
+        }
         val parser = factory.newPullParser()
-        parser.setInput(inputStream, "UTF-8")
+        parser.setInput(rawBytes.inputStream(), "UTF-8")
 
         var eventType = parser.eventType
         var currentTag = ""
@@ -38,8 +58,15 @@ object GpxParser {
                     if (currentTag == "trkpt" || currentTag == "wpt") {
                         val latStr = parser.getAttributeValue(null, "lat")
                         val lonStr = parser.getAttributeValue(null, "lon")
-                        currentLat = latStr?.toDoubleOrNull()
-                        currentLon = lonStr?.toDoubleOrNull()
+                        val latVal = latStr?.toDoubleOrNull()
+                        val lonVal = lonStr?.toDoubleOrNull()
+                        if (latVal != null && lonVal != null && latVal in -90.0..90.0 && lonVal in -180.0..180.0) {
+                            currentLat = latVal
+                            currentLon = lonVal
+                        } else {
+                            currentLat = null
+                            currentLon = null
+                        }
                         currentEle = 0.0
                     }
                 }
@@ -47,8 +74,8 @@ object GpxParser {
                     val text = parser.text?.trim() ?: ""
                     if (text.isNotEmpty()) {
                         when (currentTag) {
-                            "name" -> if (trackName == null) trackName = text
-                            "desc" -> if (trackDesc == null) trackDesc = text
+                            "name" -> if (trackName == null) trackName = text.take(120)
+                            "desc" -> if (trackDesc == null) trackDesc = text.take(500)
                             "ele" -> currentEle = text.toDoubleOrNull() ?: 0.0
                         }
                     }
@@ -56,7 +83,9 @@ object GpxParser {
                 XmlPullParser.END_TAG -> {
                     val tag = parser.name.lowercase()
                     if ((tag == "trkpt" || tag == "wpt") && currentLat != null && currentLon != null) {
-                        points.add(TrackPoint(currentLat, currentLon, currentEle))
+                        if (points.size < MAX_GPX_POINTS) {
+                            points.add(TrackPoint(currentLat, currentLon, currentEle))
+                        }
                         currentLat = null
                         currentLon = null
                     }

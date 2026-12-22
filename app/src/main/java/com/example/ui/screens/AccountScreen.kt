@@ -11,8 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,30 +31,24 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import com.example.R
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.DirectionsWalk
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Height
 import androidx.compose.material.icons.filled.LocalDrink
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -101,11 +93,8 @@ import androidx.compose.ui.unit.sp
 import com.example.data.api.tether.HealthProfileResponse
 import com.example.data.model.SyncStatus
 import com.example.data.model.UserAccount
-import com.example.ui.theme.NutrientCarbs
-import com.example.ui.theme.NutrientFat
-import com.example.ui.theme.NutrientProtein
-import com.example.ui.theme.NutrientWater
-import com.example.ui.theme.PrimaryGreen
+import com.example.ui.theme.LocalTetherColors
+import com.example.ui.theme.LocalTetherDarkTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -132,11 +121,13 @@ fun AccountScreen(
     onLogout: () -> Unit,
     onSyncNow: () -> Unit,
     onToggleAutoSync: (Boolean) -> Unit,
+    onOpenOnboarding: () -> Unit = {},
     onSaveServerUrls: (String, String) -> Unit = { _, _ -> },
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -144,13 +135,13 @@ fun AccountScreen(
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
-                                .background(PrimaryGreen.copy(alpha = 0.15f), CircleShape),
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Person,
                                 contentDescription = null,
-                                tint = PrimaryGreen,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -166,7 +157,7 @@ fun AccountScreen(
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
                             Icon(
-                                imageVector = Icons.Default.ArrowBack,
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Назад",
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
@@ -174,21 +165,23 @@ fun AccountScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background
                 )
             )
         }
     ) { innerPadding ->
+        val isDark = LocalTetherDarkTheme.current
         LazyColumn(
             modifier = modifier
                 .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
                 .padding(innerPadding)
                 .testTag("account_screen"),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(16.dp)
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 28.dp)
         ) {
             if (account.isLoggedIn) {
-                // 1. Logged-in Profile Card (without redundant badges)
                 item {
                     UserProfileCard(
                         account = account,
@@ -196,7 +189,6 @@ fun AccountScreen(
                     )
                 }
 
-                // 2. Anthropometrics & Health Goals Card
                 item {
                     AnthropometricsCard(
                         healthProfile = healthProfile,
@@ -204,7 +196,16 @@ fun AccountScreen(
                     )
                 }
 
-                // 3. Cloud Sync Status Card (clean, without fake stats)
+                item {
+                    OutlinedButton(
+                        onClick = onOpenOnboarding,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Настроить профиль заново")
+                    }
+                }
+
                 item {
                     CloudSyncCard(
                         account = account,
@@ -212,34 +213,45 @@ fun AccountScreen(
                         onToggleAutoSync = onToggleAutoSync
                     )
                 }
+
+                item {
+                    TetherLogoFooter(isDark = isDark)
+                }
             } else {
-                // Not Logged In -> Auth Form (Login / Register)
+                // Auth brand header (single clean logo above form)
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp, bottom = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        TetherLogoMark(isDark = isDark, logoHeight = 42.dp)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Дневник питания и активности",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
                 item {
                     AuthCard(
                         onLogin = onLogin,
                         onRegister = onRegister
                     )
                 }
-            }
 
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.tether_logo_full),
-                        contentDescription = "tether",
-                        modifier = Modifier.height(26.dp),
-                        contentScale = ContentScale.Fit
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
+                item {
                     Text(
-                        text = "Версия 1.0 • Tether Health & Fitness",
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        text = "Tether · версия 1.0",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp, bottom = 12.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                 }
             }
@@ -274,7 +286,7 @@ private fun UserProfileCard(
                         .clip(CircleShape)
                         .background(
                             brush = Brush.linearGradient(
-                                colors = listOf(PrimaryGreen, PrimaryGreen.copy(alpha = 0.7f))
+                                colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
                             )
                         ),
                     contentAlignment = Alignment.Center
@@ -283,7 +295,7 @@ private fun UserProfileCard(
                         text = account.initials,
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     )
                 }
@@ -308,7 +320,7 @@ private fun UserProfileCard(
                     modifier = Modifier.testTag("logout_button")
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Logout,
+                        imageVector = Icons.AutoMirrored.Filled.Logout,
                         contentDescription = "Выйти из аккаунта",
                         tint = MaterialTheme.colorScheme.error
                     )
@@ -347,35 +359,20 @@ private fun AnthropometricsCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.FitnessCenter,
-                        contentDescription = null,
-                        tint = PrimaryGreen,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "Антропометрия и цели",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                IconButton(
-                    onClick = { showEditDialog = true },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = "Редактировать параметры",
-                        tint = PrimaryGreen,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.FitnessCenter,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "Параметры и цели",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -421,10 +418,11 @@ private fun AnthropometricsCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Активность:",
+                            text = "Активность",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = getActivityLevelName(healthProfile.activityLevel),
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
@@ -437,14 +435,15 @@ private fun AnthropometricsCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Цель:",
+                            text = "Цель",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = getGoalName(healthProfile.targetGoal),
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                            color = PrimaryGreen
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -454,9 +453,8 @@ private fun AnthropometricsCard(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Calculated Norms from mathematical backend model
             Text(
-                text = "Суточные нормы (КБЖУ и цели)",
+                text = "Суточные нормы",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -466,7 +464,7 @@ private fun AnthropometricsCard(
             // Calories range
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = PrimaryGreen.copy(alpha = 0.08f),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -484,7 +482,7 @@ private fun AnthropometricsCard(
                     Text(
                         text = "${healthProfile.minTargetCalories.toInt()} — ${healthProfile.maxTargetCalories.toInt()} ккал",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = PrimaryGreen
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -499,19 +497,19 @@ private fun AnthropometricsCard(
                 MacroCard(
                     title = "Белки",
                     grams = healthProfile.targetProteins.toInt(),
-                    color = NutrientProtein,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f)
                 )
                 MacroCard(
                     title = "Жиры",
                     grams = healthProfile.targetFats.toInt(),
-                    color = NutrientFat,
+                    color = LocalTetherColors.current.fat,
                     modifier = Modifier.weight(1f)
                 )
                 MacroCard(
                     title = "Углеводы",
                     grams = healthProfile.targetCarbs.toInt(),
-                    color = NutrientCarbs,
+                    color = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -525,7 +523,7 @@ private fun AnthropometricsCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = NutrientWater.copy(alpha = 0.08f),
+                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f),
                     modifier = Modifier.weight(1f)
                 ) {
                     Row(
@@ -535,7 +533,7 @@ private fun AnthropometricsCard(
                         Icon(
                             imageVector = Icons.Default.LocalDrink,
                             contentDescription = null,
-                            tint = NutrientWater,
+                            tint = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -548,7 +546,7 @@ private fun AnthropometricsCard(
                             Text(
                                 text = "${(healthProfile.targetWater * 1000).toInt()} мл",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                color = NutrientWater
+                                color = MaterialTheme.colorScheme.secondary
                             )
                         }
                     }
@@ -556,7 +554,7 @@ private fun AnthropometricsCard(
 
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFFF9800).copy(alpha = 0.08f),
+                    color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.1f),
                     modifier = Modifier.weight(1f)
                 ) {
                     Row(
@@ -564,9 +562,9 @@ private fun AnthropometricsCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.DirectionsWalk,
+                            imageVector = Icons.AutoMirrored.Filled.DirectionsWalk,
                             contentDescription = null,
-                            tint = Color(0xFFFF9800),
+                            tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -579,7 +577,7 @@ private fun AnthropometricsCard(
                             Text(
                                 text = "${healthProfile.targetSteps}",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color(0xFFE65100)
+                                color = MaterialTheme.colorScheme.tertiary
                             )
                         }
                     }
@@ -598,12 +596,12 @@ private fun AnthropometricsCard(
                     imageVector = Icons.Default.Edit,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = PrimaryGreen
+                    tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Редактировать параметры и цели",
-                    color = PrimaryGreen,
+                    text = "Изменить параметры",
+                    color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                 )
             }
@@ -622,7 +620,6 @@ private fun AnthropometricsCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditAnthropometricsDialog(
     current: HealthProfileResponse,
@@ -678,8 +675,8 @@ private fun EditAnthropometricsDialog(
                         label = { Text("Мужской") },
                         modifier = Modifier.weight(1f),
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PrimaryGreen.copy(alpha = 0.2f),
-                            selectedLabelColor = PrimaryGreen
+                            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                            selectedLabelColor = MaterialTheme.colorScheme.primary
                         )
                     )
                     FilterChip(
@@ -688,8 +685,8 @@ private fun EditAnthropometricsDialog(
                         label = { Text("Женский") },
                         modifier = Modifier.weight(1f),
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = PrimaryGreen.copy(alpha = 0.2f),
-                            selectedLabelColor = PrimaryGreen
+                            selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                            selectedLabelColor = MaterialTheme.colorScheme.primary
                         )
                     )
                 }
@@ -744,17 +741,17 @@ private fun EditAnthropometricsDialog(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 val activities = listOf(
-                    1 to "1: Сидячий образ",
-                    2 to "2: Лёгкая (1-3 трен.)",
-                    3 to "3: Умеренная (3-5 трен.)",
-                    4 to "4: Высокая (6-7 трен.)",
-                    5 to "5: Экстремальная"
+                    1 to "Сидячий образ жизни",
+                    2 to "Лёгкая (1–3 трен./нед)",
+                    3 to "Умеренная (3–5 трен./нед)",
+                    4 to "Высокая (6–7 трен./нед)",
+                    5 to "Экстремальная"
                 )
                 activities.forEach { (lvl, title) ->
                     Surface(
                         onClick = { activityLevel = lvl },
                         shape = RoundedCornerShape(8.dp),
-                        color = if (activityLevel == lvl) PrimaryGreen.copy(alpha = 0.15f) else Color.Transparent,
+                        color = if (activityLevel == lvl) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -765,7 +762,7 @@ private fun EditAnthropometricsDialog(
                                 text = title,
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontWeight = if (activityLevel == lvl) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (activityLevel == lvl) PrimaryGreen else MaterialTheme.colorScheme.onSurface
+                                    color = if (activityLevel == lvl) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                 )
                             )
                         }
@@ -782,16 +779,16 @@ private fun EditAnthropometricsDialog(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 val goals = listOf(
-                    1 to "1: Похудение (дефицит)",
-                    2 to "2: Набор массы (профицит)",
-                    3 to "3: Рекомпозиция",
-                    4 to "4: Удержание веса"
+                    1 to "Похудение (дефицит)",
+                    2 to "Набор массы (профицит)",
+                    3 to "Рекомпозиция",
+                    4 to "Удержание веса"
                 )
                 goals.forEach { (g, title) ->
                     Surface(
                         onClick = { targetGoal = g },
                         shape = RoundedCornerShape(8.dp),
-                        color = if (targetGoal == g) PrimaryGreen.copy(alpha = 0.15f) else Color.Transparent,
+                        color = if (targetGoal == g) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -802,7 +799,7 @@ private fun EditAnthropometricsDialog(
                                 text = title,
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontWeight = if (targetGoal == g) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (targetGoal == g) PrimaryGreen else MaterialTheme.colorScheme.onSurface
+                                    color = if (targetGoal == g) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                 )
                             )
                         }
@@ -862,7 +859,7 @@ private fun EditAnthropometricsDialog(
                         waterMl
                     )
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text("Сохранить", fontWeight = FontWeight.Bold)
@@ -939,22 +936,52 @@ private fun MacroCard(
 
 private fun getActivityLevelName(lvl: Int): String {
     return when (lvl) {
-        1 -> "Сидячий (1)"
-        2 -> "Лёгкая (2)"
-        3 -> "Умеренная (3)"
-        4 -> "Высокая (4)"
-        5 -> "Экстремальная (5)"
-        else -> "Лёгкая (2)"
+        1 -> "Сидячий"
+        2 -> "Лёгкая"
+        3 -> "Умеренная"
+        4 -> "Высокая"
+        5 -> "Экстремальная"
+        else -> "Лёгкая"
     }
 }
 
 private fun getGoalName(goal: Int): String {
     return when (goal) {
-        1 -> "Похудение (1)"
-        2 -> "Набор массы (2)"
-        3 -> "Рекомпозиция (3)"
-        4 -> "Удержание (4)"
-        else -> "Удержание (4)"
+        1 -> "Похудение"
+        2 -> "Набор массы"
+        3 -> "Рекомпозиция"
+        4 -> "Удержание веса"
+        else -> "Удержание веса"
+    }
+}
+
+@Composable
+private fun TetherLogoMark(isDark: Boolean, logoHeight: androidx.compose.ui.unit.Dp) {
+    Image(
+        painter = painterResource(
+            id = if (isDark) R.drawable.tether_logo_dark else R.drawable.tether_logo_full
+        ),
+        contentDescription = "Tether",
+        modifier = Modifier.height(logoHeight),
+        contentScale = ContentScale.Fit
+    )
+}
+
+@Composable
+private fun TetherLogoFooter(isDark: Boolean) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        TetherLogoMark(isDark = isDark, logoHeight = 26.dp)
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "Tether · версия 1.0",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+        )
     }
 }
 
@@ -991,7 +1018,7 @@ private fun CloudSyncCard(
                 Icon(
                     imageVector = Icons.Default.Sync,
                     contentDescription = null,
-                    tint = PrimaryGreen,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
@@ -1024,8 +1051,8 @@ private fun CloudSyncCard(
                         .size(44.dp)
                         .background(
                             color = when (account.syncStatus) {
-                                SyncStatus.SYNCED -> PrimaryGreen.copy(alpha = 0.12f)
-                                SyncStatus.SYNCING -> PrimaryGreen.copy(alpha = 0.12f)
+                                SyncStatus.SYNCED -> MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                SyncStatus.SYNCING -> MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                 SyncStatus.OFFLINE -> MaterialTheme.colorScheme.surfaceVariant
                                 else -> MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
                             },
@@ -1034,16 +1061,11 @@ private fun CloudSyncCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = when (account.syncStatus) {
-                            SyncStatus.SYNCED -> Icons.Default.Sync
-                            SyncStatus.SYNCING -> Icons.Default.Sync
-                            SyncStatus.OFFLINE -> Icons.Default.Sync
-                            else -> Icons.Default.Sync
-                        },
+                        imageVector = Icons.Default.Sync,
                         contentDescription = null,
                         tint = when (account.syncStatus) {
-                            SyncStatus.SYNCED -> PrimaryGreen
-                            SyncStatus.SYNCING -> PrimaryGreen
+                            SyncStatus.SYNCED -> MaterialTheme.colorScheme.primary
+                            SyncStatus.SYNCING -> MaterialTheme.colorScheme.primary
                             SyncStatus.OFFLINE -> MaterialTheme.colorScheme.onSurfaceVariant
                             else -> MaterialTheme.colorScheme.error
                         },
@@ -1086,15 +1108,15 @@ private fun CloudSyncCard(
                     .testTag("sync_now_button"),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PrimaryGreen,
-                    contentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 if (isSyncing) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
                         strokeWidth = 2.dp,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
@@ -1134,8 +1156,8 @@ private fun CloudSyncCard(
                     checked = account.autoSyncEnabled,
                     onCheckedChange = onToggleAutoSync,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = PrimaryGreen
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary
                     )
                 )
             }
@@ -1174,7 +1196,7 @@ private fun AuthCard(
                 indicator = { tabPositions ->
                     SecondaryIndicator(
                         modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                        color = PrimaryGreen
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             ) {
@@ -1188,7 +1210,7 @@ private fun AuthCard(
                         Text(
                             text = "Вход",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = if (selectedTab == 0) PrimaryGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (selectedTab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 )
@@ -1202,7 +1224,7 @@ private fun AuthCard(
                         Text(
                             text = "Регистрация",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = if (selectedTab == 1) PrimaryGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (selectedTab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 )
@@ -1218,14 +1240,14 @@ private fun AuthCard(
                         displayName = it
                         localError = null
                     },
-                    label = { Text("Логин (от 3 букв) *") },
-                    placeholder = { Text("Например: ivan") },
+                    label = { Text("Логин") },
+                    placeholder = { Text("От 3 символов") },
                     leadingIcon = {
-                        Icon(Icons.Default.Person, contentDescription = null, tint = PrimaryGreen)
+                        Icon(Icons.Default.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PrimaryGreen),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.primary),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("display_name_input")
@@ -1240,19 +1262,19 @@ private fun AuthCard(
                     email = it
                     localError = null
                 },
-                label = { Text(if (selectedTab == 0) "Логин или эл. почта *" else "Электронная почта *") },
-                placeholder = { Text(if (selectedTab == 0) "Например: tester" else "user@example.com") },
+                label = { Text(if (selectedTab == 0) "Логин или эл. почта" else "Электронная почта") },
+                placeholder = { Text(if (selectedTab == 0) "tester" else "user@example.com") },
                 leadingIcon = {
                     Icon(
                         imageVector = if (selectedTab == 0) Icons.Default.Person else Icons.Default.Email,
                         contentDescription = null,
-                        tint = PrimaryGreen
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = if (selectedTab == 0) KeyboardType.Text else KeyboardType.Email),
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PrimaryGreen),
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("email_input")
@@ -1267,10 +1289,10 @@ private fun AuthCard(
                     password = it
                     localError = null
                 },
-                label = { Text("Пароль *") },
-                placeholder = { Text(if (selectedTab == 1) "Минимум 6 симв., заглавная и цифра" else "Ваш пароль") },
+                label = { Text("Пароль") },
+                placeholder = { Text(if (selectedTab == 1) "От 6 симв., A–Z и 0–9" else "Ваш пароль") },
                 leadingIcon = {
-                    Icon(Icons.Default.Lock, contentDescription = null, tint = PrimaryGreen)
+                    Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 },
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
@@ -1284,7 +1306,7 @@ private fun AuthCard(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = PrimaryGreen),
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("password_input")
@@ -1325,12 +1347,12 @@ private fun AuthCard(
                     .testTag("auth_submit_button"),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PrimaryGreen,
-                    contentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Text(
-                    text = if (selectedTab == 0) "Войти в аккаунт" else "Зарегистрироваться",
+                    text = if (selectedTab == 0) "Войти" else "Создать аккаунт",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }

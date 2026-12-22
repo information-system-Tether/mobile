@@ -14,7 +14,8 @@ data class FoodProduct(
     val imageUrl: String? = null,
     val defaultServingGrams: Float = 100f,
     val category: String = "Общее",
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val productType: String = "other"
 ) {
     fun calculateForWeight(weightGrams: Float): CalculatedNutrition {
         val factor = weightGrams / 100f
@@ -122,3 +123,63 @@ data class DailyNutrientStats(
     val carbsEnergyPercent: Int
         get() = if (totalMacroCalories > 0) ((totalCarbs * 4f / totalMacroCalories) * 100f).toInt() else 0
 }
+
+enum class FoodProductType(val code: String, val labelRu: String) {
+    OTHER("other", "Прочее"),
+    MEATFISH("meatfish", "Мясо и рыба"),
+    DAIRY("dairy", "Молочные продукты"),
+    GRAINS("grains", "Крупы и каши"),
+    GARNISH("garnish", "Гарниры"),
+    VEGETABLES("vegetables", "Овощи"),
+    FRUITS("fruits", "Фрукты и ягоды"),
+    NUTS("nuts", "Орехи"),
+    BAKING("baking", "Выпечка"),
+    SWEETS("sweets", "Сладости"),
+    BEVERAGES("beverages", "Напитки"),
+    SOUPS("soups", "Супы"),
+    SAUCES("sauces", "Соусы и специи"),
+    OILS("oils", "Масла и жиры"),
+    FASTFOOD("fastfood", "Фастфуд"),
+    SUPPLEMENTS("supplements", "Добавки");
+
+    companion object {
+        fun labelFor(code: String?): String = when (code?.lowercase()) {
+            "meatfish" -> MEATFISH.labelRu
+            "dairy", "milk" -> DAIRY.labelRu
+            "grains" -> GRAINS.labelRu
+            "garnish" -> GARNISH.labelRu
+            "vegetables" -> VEGETABLES.labelRu
+            "fruits" -> FRUITS.labelRu
+            "nuts" -> NUTS.labelRu
+            "baking" -> BAKING.labelRu
+            "sweets", "sweets&candies" -> SWEETS.labelRu
+            "beverages" -> BEVERAGES.labelRu
+            "soups" -> SOUPS.labelRu
+            "sauces", "sauces&spices", "sauses&spices", "sausesandspices" -> SAUCES.labelRu
+            "oils" -> OILS.labelRu
+            "fastfood" -> FASTFOOD.labelRu
+            "supplements" -> SUPPLEMENTS.labelRu
+            else -> OTHER.labelRu
+        }
+
+        fun matchesFilter(productType: String?, filterCode: String?): Boolean {
+            if (filterCode.isNullOrBlank()) return true
+            return labelFor(productType) == labelFor(filterCode)
+        }
+    }
+}
+
+data class WaterDrinkEntry(
+    val id: Long = 0,
+    val date: String,
+    val amountMl: Int,
+    val timestamp: Long = System.currentTimeMillis(),
+    val serverEntryId: Int? = null
+)
+
+data class WeightEntry(
+    val date: String,
+    val weightKg: Float,
+    val timestamp: Long = System.currentTimeMillis(),
+    val isSynced: Boolean = false
+)

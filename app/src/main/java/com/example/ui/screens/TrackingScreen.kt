@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,13 +31,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsBike
+import androidx.compose.material.icons.automirrored.filled.DirectionsRun
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.DirectionsBike
-import androidx.compose.material.icons.filled.DirectionsRun
-import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Landscape
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MyLocation
@@ -78,6 +79,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -87,7 +89,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.data.model.GpxTrack
 import com.example.data.model.TrackPoint
-import com.example.ui.theme.PrimaryGreen
+import com.example.ui.theme.MapRouteGreen
 import com.example.util.GpxParser
 import kotlin.math.roundToInt
 
@@ -113,7 +115,7 @@ fun TrackingScreen(
             if (parsed != null && parsed.points.isNotEmpty()) {
                 onAddTrack(parsed)
                 selectedTab = 1
-                Toast.makeText(context, "Трек «${parsed.title}» успешно добавлен!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Трек «${parsed.title}» добавлен", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(context, "Не удалось распознать GPX файл", Toast.LENGTH_SHORT).show()
             }
@@ -122,72 +124,41 @@ fun TrackingScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header & Tabs
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+            // Tabs (screen title is already in MainScreen TopAppBar)
+            TabRow(
+                selectedTabIndex = selectedTab,
+                containerColor = MaterialTheme.colorScheme.background,
+                indicator = { tabPositions ->
+                    SecondaryIndicator(
+                        modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .background(PrimaryGreen.copy(alpha = 0.15f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Map,
-                            contentDescription = null,
-                            tint = PrimaryGreen,
-                            modifier = Modifier.size(24.dp)
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = {
+                        Text(
+                            text = "Комьюнити (${communityTracks.size})",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = if (selectedTab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = "Трекинг",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                TabRow(
-                    selectedTabIndex = selectedTab,
-                    containerColor = Color.Transparent,
-                    indicator = { tabPositions ->
-                        SecondaryIndicator(
-                            modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                            color = PrimaryGreen
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = {
+                        Text(
+                            text = "Мои треки (${myTracks.size})",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = if (selectedTab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
-                ) {
-                    Tab(
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
-                        text = {
-                            Text(
-                                text = "Комьюнити (${communityTracks.size})",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = if (selectedTab == 0) PrimaryGreen else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    )
-                    Tab(
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        text = {
-                            Text(
-                                text = "Мои треки (${myTracks.size})",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = if (selectedTab == 1) PrimaryGreen else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    )
-                }
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -210,7 +181,7 @@ fun TrackingScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = if (selectedTab == 0) "Нет доступных маршрутов комьюнити" else "У вас пока нет сохраненных треков",
+                            text = if (selectedTab == 0) "Пока нет маршрутов комьюнити" else "Пока нет сохранённых треков",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -219,7 +190,10 @@ fun TrackingScreen(
                             Button(
                                 onClick = { filePickerLauncher.launch("*/*") },
                                 shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                )
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null)
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -242,7 +216,7 @@ fun TrackingScreen(
                             onDelete = { onDeleteTrack(track.id) },
                             onPublish = {
                                 onPublishToCommunity(track)
-                                Toast.makeText(context, "Трек «${track.title}» опубликован в комьюнити!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Трек «${track.title}» опубликован", Toast.LENGTH_SHORT).show()
                             },
                             onExport = {
                                 exportGpxFile(context, track)
@@ -251,7 +225,7 @@ fun TrackingScreen(
                     }
 
                     item {
-                        Spacer(modifier = Modifier.height(80.dp))
+                        Spacer(modifier = Modifier.height(88.dp))
                     }
                 }
             }
@@ -260,8 +234,8 @@ fun TrackingScreen(
         // Floating Action Button to add GPX track
         FloatingActionButton(
             onClick = { filePickerLauncher.launch("*/*") },
-            containerColor = PrimaryGreen,
-            contentColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
             shape = RoundedCornerShape(18.dp),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -290,7 +264,7 @@ fun TrackingScreen(
             },
             onPublish = {
                 onPublishToCommunity(detailTrack)
-                Toast.makeText(context, "Трек «${detailTrack.title}» опубликован в комьюнити!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Трек «${detailTrack.title}» опубликован", Toast.LENGTH_SHORT).show()
                 selectedTrackForDetails = null
             },
             onExport = {
@@ -378,7 +352,7 @@ private fun TrackItemCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = PrimaryGreen.copy(alpha = 0.12f)
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -387,7 +361,7 @@ private fun TrackItemCard(
                         Icon(
                             imageVector = Icons.Default.Straighten,
                             contentDescription = null,
-                            tint = PrimaryGreen,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -395,14 +369,14 @@ private fun TrackItemCard(
                             text = "%.1f км".format(track.distanceKm),
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            color = PrimaryGreen
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
 
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFFFF9800).copy(alpha = 0.12f)
+                    color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -411,7 +385,7 @@ private fun TrackItemCard(
                         Icon(
                             imageVector = Icons.Default.Landscape,
                             contentDescription = null,
-                            tint = Color(0xFFFF9800),
+                            tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -419,7 +393,7 @@ private fun TrackItemCard(
                             text = "+${track.elevationGainM} м",
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            color = Color(0xFFE65100)
+                            color = MaterialTheme.colorScheme.tertiary
                         )
                     }
                 }
@@ -437,17 +411,20 @@ private fun TrackItemCard(
                     Button(
                         onClick = onPublish,
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.CloudUpload,
-                            contentDescription = "Опубликовать",
+                            contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Опубликовать", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("Опубликовать", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
 
@@ -459,11 +436,11 @@ private fun TrackItemCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Share,
-                        contentDescription = "Скачать/Экспорт",
+                        contentDescription = null,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Экспорт GPX", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Экспорт GPX", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
         }
@@ -484,7 +461,7 @@ fun OsmRouteMapView(
 
     BoxWithConstraints(
         modifier = modifier
-            .background(Color(0xFFE2E8F0)) // neutral map tile background while loading
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clipToBounds()
     ) {
         val widthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
@@ -571,7 +548,7 @@ fun OsmRouteMapView(
                 val px = (lonToNormX(pt.lon) * worldSizePx - viewMinPx).toFloat()
                 val py = (latToNormY(pt.lat) * worldSizePx - viewMinPy).toFloat()
                 drawCircle(color = Color.White, radius = 9f, center = Offset(px, py))
-                drawCircle(color = Color(0xFF10B981), radius = 6f, center = Offset(px, py))
+                drawCircle(color = MapRouteGreen, radius = 6f, center = Offset(px, py))
                 return@Canvas
             }
 
@@ -597,17 +574,17 @@ fun OsmRouteMapView(
                 style = Stroke(width = 8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
 
-            // Primary emerald route polyline
+            // Brand forest green route polyline (high contrast over light OSM tiles)
             drawPath(
                 path = path,
-                color = Color(0xFF10B981),
+                color = MapRouteGreen,
                 style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
 
             // Start marker (Green with white rim)
             val startPt = toOffset(points.first())
             drawCircle(color = Color.White, radius = 8f, center = startPt)
-            drawCircle(color = Color(0xFF10B981), radius = 5.5f, center = startPt)
+            drawCircle(color = MapRouteGreen, radius = 5.5f, center = startPt)
 
             // End marker (Red with white rim)
             val endPt = toOffset(points.last())
@@ -696,7 +673,7 @@ fun TrackDetailDialog(
                         Text(
                             text = if (track.isCommunity) "Маршрут сообщества" else "Мой маршрут",
                             style = MaterialTheme.typography.bodySmall,
-                            color = PrimaryGreen,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -755,41 +732,45 @@ fun TrackDetailDialog(
                     )
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         StatCard(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
                             icon = Icons.Default.Straighten,
-                            iconTint = PrimaryGreen,
+                            iconTint = MaterialTheme.colorScheme.primary,
                             title = "Дистанция",
                             value = "%.1f км".format(track.distanceKm)
                         )
                         StatCard(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
                             icon = Icons.Default.Landscape,
-                            iconTint = Color(0xFFFF9800),
+                            iconTint = MaterialTheme.colorScheme.tertiary,
                             title = "Набор высоты",
                             value = "+${track.elevationGainM} м"
                         )
                         StatCard(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
                             icon = Icons.Default.Place,
-                            iconTint = Color(0xFF3B82F6),
-                            title = "GPS точек",
+                            iconTint = MaterialTheme.colorScheme.secondary,
+                            title = "GPS-точек",
                             value = "${track.points.size}"
                         )
                     }
 
                     // Estimated Activity Times
                     Text(
-                        text = "Расчетное время прохождения",
+                        text = "Расчётное время",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         val walkMinutes = (track.distanceKm / 4.5f * 60f).roundToInt()
@@ -797,23 +778,23 @@ fun TrackDetailDialog(
                         val bikeMinutes = (track.distanceKm / 18.0f * 60f).roundToInt()
 
                         StatCard(
-                            modifier = Modifier.weight(1f),
-                            icon = Icons.Default.DirectionsWalk,
-                            iconTint = Color(0xFF10B981),
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            icon = Icons.AutoMirrored.Filled.DirectionsWalk,
+                            iconTint = MaterialTheme.colorScheme.primary,
                             title = "Пешком",
                             value = formatMinutes(walkMinutes)
                         )
                         StatCard(
-                            modifier = Modifier.weight(1f),
-                            icon = Icons.Default.DirectionsRun,
-                            iconTint = Color(0xFFF59E0B),
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            icon = Icons.AutoMirrored.Filled.DirectionsRun,
+                            iconTint = MaterialTheme.colorScheme.tertiary,
                             title = "Бег",
                             value = formatMinutes(runMinutes)
                         )
                         StatCard(
-                            modifier = Modifier.weight(1f),
-                            icon = Icons.Default.DirectionsBike,
-                            iconTint = Color(0xFF8B5CF6),
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            icon = Icons.AutoMirrored.Filled.DirectionsBike,
+                            iconTint = MaterialTheme.colorScheme.secondary,
                             title = "Вело",
                             value = formatMinutes(bikeMinutes)
                         )
@@ -837,7 +818,7 @@ fun TrackDetailDialog(
                                     Icon(
                                         imageVector = Icons.Default.MyLocation,
                                         contentDescription = null,
-                                        tint = Color(0xFF10B981),
+                                        tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
@@ -851,7 +832,7 @@ fun TrackDetailDialog(
                                     Icon(
                                         imageVector = Icons.Default.Place,
                                         contentDescription = null,
-                                        tint = Color(0xFFEF4444),
+                                        tint = MaterialTheme.colorScheme.error,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
@@ -878,12 +859,15 @@ fun TrackDetailDialog(
                         Button(
                             onClick = onPublish,
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Опубликовать", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text("Опубликовать", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
                         }
                     }
 
@@ -956,14 +940,16 @@ private fun StatCard(
                 text = value,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

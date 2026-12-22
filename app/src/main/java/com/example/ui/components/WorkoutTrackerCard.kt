@@ -52,11 +52,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.Workout
 import com.example.data.model.WorkoutCategory
-import com.example.ui.theme.PrimaryGreen
 
 @Composable
 fun WorkoutTrackerCard(
@@ -118,7 +118,7 @@ fun WorkoutTrackerCard(
                     onClick = onAddWorkoutClick,
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.primary,
-                    contentColor = Color.White,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(38.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -190,7 +190,7 @@ private fun WorkoutRowItem(
                 Text(
                     text = "-${workout.caloriesBurned.toInt()} ккал",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = Color(0xFFFF5722)
+                    color = MaterialTheme.colorScheme.tertiary
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
@@ -261,7 +261,7 @@ fun AddWorkoutBottomSheet(
                     val isSelected = selectedCategory == cat
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) Color(0xFFFF5722) else MaterialTheme.colorScheme.surfaceVariant,
+                        color = if (isSelected) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier
                             .weight(1f)
                             .clickable {
@@ -278,8 +278,9 @@ fun AddWorkoutBottomSheet(
                                 text = cat.displayNameRu,
                                 fontSize = 11.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
+                                color = if (isSelected) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -294,7 +295,7 @@ fun AddWorkoutBottomSheet(
                     val isSelected = selectedCategory == cat
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) Color(0xFFFF5722) else MaterialTheme.colorScheme.surfaceVariant,
+                        color = if (isSelected) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier
                             .weight(1f)
                             .clickable {
@@ -311,8 +312,9 @@ fun AddWorkoutBottomSheet(
                                 text = cat.displayNameRu,
                                 fontSize = 11.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
+                                color = if (isSelected) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -392,7 +394,7 @@ fun AddWorkoutBottomSheet(
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF5722))
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)
             ) {
                 Text("Сохранить тренировку", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }

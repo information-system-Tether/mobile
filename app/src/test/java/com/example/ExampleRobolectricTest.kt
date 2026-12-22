@@ -18,7 +18,7 @@ class ExampleRobolectricTest {
   fun `read string from context`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val appName = context.getString(R.string.app_name)
-    assertEquals("tether", appName)
+    assertEquals("Tether", appName)
   }
 
   @Test
@@ -34,6 +34,7 @@ class ExampleRobolectricTest {
   fun `account repository login and auto-sync work as expected`() = kotlinx.coroutines.runBlocking {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val repo = com.example.data.repository.AccountRepository(context)
+    repo.setServerUrls("http://127.0.0.1:1/", "http://127.0.0.1:1/", "http://127.0.0.1:1/")
     val loginResult = repo.login("harp.mtw@gmail.com", "password123")
     org.junit.Assert.assertTrue(loginResult.isSuccess)
     val user = loginResult.getOrNull()

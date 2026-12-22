@@ -1,79 +1,107 @@
 # Tether Mobile
 
-Android-приложение для ведения дневника питания, подсчета калорий и макронутриентов (КБЖУ), контроля гидратации и учета физической активности с синхронизацией через REST API.
+Android-приложение для ведения дневника питания и подсчёта КБЖУ, контроля воды, веса, шагов, тренировок с картой мышц, GPX-трекинга маршрутов, чтения базы знаний и аналитики. Синхронизируется с бэкендом **Tether** (`Auth :8001`, `Diary :8002`, `KB :8003`).
 
-Проект разработан на Kotlin и Jetpack Compose в соответствии с рекомендациями Material Design 3 и Clean Architecture.
+Написано на **Kotlin** + **Jetpack Compose** (Material Design 3), поддерживает светлую, тёмную и системную темы в палитре Tether (`#F7FBF2`, `#CAE99E`, `#34461F`, `#D7891D`, `#EEBA80` и тёмно-шалфейной схеме).
+
+## Экраны
+
+Навигация построена вокруг выдвижной шторки (`ModalNavigationDrawer`):
+
+- **Главная** — баланс калорий и БЖУ, плитки воды, шагов, активности и веса, недельная сводка.
+- **Дневник питания** — приёмы пищи, выбор даты, редактирование и удаление записей, пересчёт итогов.
+- **Продукты** — каталог с поиском, 16 категорий, избранное, создание/редактирование/удаление своих продуктов.
+- **Вода** — пресеты и ручной ввод в мл, почасовой ритм, история записей за день.
+- **Вес** — текущий вес, график динамики за период и история замеров.
+- **Тренировки** — готовые и свои программы, активная сессия, каталог упражнений с картой мышц (`GymBodyMap`), история и рекорды.
+- **Трекинг** — загрузка и просмотр GPX-маршрутов (`GpxParser`), дистанция и набор высоты.
+- **Советы** — недельная аналитика калорий, БЖУ, воды, шагов и рекомендации (локальные + `/advice`).
+- **База знаний** — статьи из `KB Service` с поиском, фильтрами по категориям/темам и пагинацией.
+- **Аккаунт** — вход и регистрация, параметры тела и нормы, синхронизация с сервером.
+- **Настройки** — выбор темы (системная / светлая / тёмная) и динамических цветов Android.
 
 ## Скриншоты
 
-| Дневник | Каталог продуктов | Статистика | Профиль |
-| :---: | :---: | :---: | :---: |
-| <img src="screenshots/01_diary.png" width="220" alt="Экран дневника" /> | <img src="screenshots/02_products.png" width="220" alt="Каталог продуктов" /> | <img src="screenshots/03_stats.png" width="220" alt="Экран статистики" /> | <img src="screenshots/04_account.png" width="220" alt="Экран профиля" /> |
+Сняты на физическом устройстве (светлая и тёмная темы):
 
-## Стек технологий
+| Главная | Дневник | Продукты | Вода |
+| --- | --- | --- | --- |
+| ![Главная](screenshots/01_home.png) | ![Дневник](screenshots/02_diary.png) | ![Продукты](screenshots/03_products.png) | ![Вода](screenshots/04_water.png) |
 
-### Mobile (Android)
-- **Язык и UI**: Kotlin 2.2, Jetpack Compose, Material 3.
-- **Архитектура**: MVVM, unidirectional data flow (UDF), StateFlow.
-- **Локальное хранилище**: Room Database (SQLite), DataStore.
-- **Сетевой слой**: Retrofit 2, OkHttp 4, Moshi.
-- **Асинхронность**: Kotlin Coroutines & Flow.
-- **Тестирование**: JUnit 4, AndroidX Test Runner, Espresso.
+| Вес | Тренировки | Карта мышц | Трекинг |
+| --- | --- | --- | --- |
+| ![Вес](screenshots/05_weight.png) | ![Тренировки](screenshots/06_workouts.png) | ![Карта мышц](screenshots/07_workouts_catalog.png) | ![Трекинг](screenshots/08_tracking.png) |
 
-### Backend (Сервисы)
-- **Фреймворк**: FastAPI (Python 3.12+).
-- **База данных**: SQLite (локальная разработка) / PostgreSQL (продакшн), SQLAlchemy 2.0 ORM.
-- **Аутентификация**: JWT Bearer токены, bcrypt.
-- **Тестирование**: Pytest, FastAPI TestClient.
+| Советы | База знаний | Аккаунт | Настройки |
+| --- | --- | --- | --- |
+| ![Советы](screenshots/09_advice.png) | ![База знаний](screenshots/10_kb.png) | ![Аккаунт](screenshots/11_account.png) | ![Настройки](screenshots/12_settings.png) |
 
-## Структура проекта
+| Меню | Главная (тёмная) | Карта мышц (тёмная) | Аккаунт (тёмная) |
+| --- | --- | --- | --- |
+| ![Меню](screenshots/13_drawer.png) | ![Главная тёмная](screenshots/15_home_dark.png) | ![Карта мышц тёмная](screenshots/16_workouts_catalog_dark.png) | ![Аккаунт тёмная](screenshots/18_account_dark.png) |
+
+Дополнительно: [Меню (тёмная)](screenshots/17_drawer_dark.png).
+
+## Стек
+
+- Kotlin, Jetpack Compose, Material Design 3, MVVM / `StateFlow`
+- Room Database v7, SharedPreferences + Android KeyStore AES-256-GCM (`SecureTokenStorage`)
+- Retrofit 2, OkHttp 4, Moshi
+- JUnit 4, Robolectric, Roborazzi, Compose UI Test
+
+## Структура
 
 ```text
-tether/
-├── app/                        # Android приложение
-│   ├── src/main/java/          # Исходный код (UI, Data, Domain, API)
-│   ├── src/main/res/           # Ресурсы (макеты, иконки, темы)
-│   └── build.gradle.kts        # Конфигурация сборки модуля
-├── backend/                    # Backend микросервисы
-│   ├── pyth/auth/              # Сервис авторизации (порт 8001)
-│   ├── pyth/diary/             # Сервис дневника и аналитики (порт 8002)
-│   ├── tests/                  # Pytest тесты эндпоинтов
-│   └── run_backend.py          # Скрипт запуска и инициализации БД
-├── .github/workflows/          # CI/CD пайплайны GitHub Actions
-└── build.gradle.kts            # Корневой скрипт сборки Gradle
+app/src/main/java/com/example/
+  data/api/tether/   # API-клиент, DTO, SecureTokenStorage, TetherSyncManager
+  data/db/           # AppDatabase (v7), Entities, FoodDao
+  data/health/       # StepSensorManager, StepTrackingService, BootReceiver
+  data/model/        # Модели питания, тренировок, треков, аналитики
+  data/repository/   # NutritionRepository, AccountRepository, WorkoutRepository, TrackRepository, ThemeRepository
+  ui/components/     # Диалоги, карточки, GymBodyMap
+  ui/screens/        # Экраны приложения
+  ui/theme/          # Color.kt, Type.kt, Theme.kt
+  ui/viewmodel/      # NutritionViewModel
+  util/              # GpxParser
+app/src/test/java/com/example/   # 63 юнит- и Robolectric-теста в 12 классах
+.github/workflows/               # android-ci.yml, release.yml
 ```
 
-## Сборка и запуск
+## Сборка и тестирование
 
-### Требования
-- JDK 17 (Eclipse Temurin или OpenJDK)
-- Android SDK (API 34–36, Build-Tools)
-- Python 3.12+ (для запуска локального бэкенда)
+Требования: JDK 17, Android SDK (compileSdk 36, minSdk 26).
 
-### Мобильное приложение
-Сборка отладочной версии APK:
 ```bash
+# Сборка debug APK
 ./gradlew assembleDebug
-```
 
-Запуск юнит-тестов:
-```bash
+# Юнит-тесты (63 теста)
 ./gradlew testDebugUnitTest
+
+# Android Lint
+./gradlew lintDebug
+
+# Release APK (с подписью из env-переменных или fallback на debug keystore)
+./gradlew assembleRelease
 ```
 
-### Локальный бэкенд
-Установка зависимостей и запуск сервисов авторизации и дневника:
+При запуске на эмуляторе `TetherApiClient` использует `10.0.2.2`, на физическом устройстве — `127.0.0.1` (для локального бэкенда пробросьте порты через `adb reverse`):
+
 ```bash
-pip install -r backend/requirements-dev.txt
-python backend/run_backend.py
+adb reverse tcp:8001 tcp:8001
+adb reverse tcp:8002 tcp:8002
+adb reverse tcp:8003 tcp:8003
 ```
-После запуска доступны:
-- Auth API Docs: `http://localhost:8001/docs`
-- Diary & Analytics API Docs: `http://localhost:8002/docs`
 
-## CI/CD
+## Безопасность
 
-В проекте настроен GitHub Actions пайплайн (`.github/workflows/android-ci.yml`), выполняющий:
-1. Статический анализ кода (`lintDebug`).
-2. Прогон юнит-тестов (`testDebugUnitTest`).
-3. Сборку APK (`assembleDebug`) с выгрузкой артефакта `tether-debug.apk`.
+- JWT-токен шифруется ключом Android KeyStore (AES-256-GCM) в `SecureTokenStorage`.
+- `usesCleartextTraffic="false"` по умолчанию; HTTP разрешён только для `10.0.2.2`, `localhost`, `127.0.0.1`.
+- Логирование HTTP (`BASIC`) включено только в debug-сборках; `Authorization` и `X-Admin-Key` скрываются.
+- `android:allowBackup="false"`, экранирование `LIKE` (`ESCAPE '\'`) в `FoodDao`.
+- `GpxParser` ограничивает размер файла (5 МБ), число точек (25 000) и отключает `FEATURE_PROCESS_DOCDECL`.
+
+## CI/CD и релизы
+
+- `.github/workflows/android-ci.yml` — на push/PR запускает `lintDebug`, `testDebugUnitTest`, `assembleDebug`, публикует отчёты и debug APK как артефакты.
+- `.github/workflows/release.yml` — на теги `v*` и ручной запуск (`workflow_dispatch`) прогоняет тесты, собирает `assembleRelease`, загружает APK и публикует GitHub Release (при отсутствии секретов `KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_PASSWORD` автоматически используется debug-подпись).

@@ -32,6 +32,21 @@ interface TetherDiaryApi {
     @DELETE("products/me/{id}")
     suspend fun deleteUserProduct(@Path("id") id: Int): Response<Unit>
 
+    @PATCH("products/me/{id}")
+    suspend fun updateUserProduct(
+        @Path("id") id: Int,
+        @Body body: ProductUpdate
+    ): Response<ProductResponse>
+
+    @GET("favorites/me")
+    suspend fun getFavorites(): Response<List<FavoriteResponse>>
+
+    @POST("favorites/me")
+    suspend fun addFavorite(@Body body: FavoriteCreate): Response<FavoriteResponse>
+
+    @DELETE("favorites/me/{id}")
+    suspend fun removeFavorite(@Path("id") id: Int): Response<Unit>
+
     @GET("sheets/me")
     suspend fun getSheets(): Response<List<SheetResponse>>
 
@@ -41,14 +56,29 @@ interface TetherDiaryApi {
     @POST("sheets/me")
     suspend fun createSheet(@Body body: SheetCreate): Response<SheetResponse>
 
+    @PATCH("sheets/me/{date}")
+    suspend fun updateSheet(
+        @Path("date") date: String,
+        @Body body: SheetUpdate
+    ): Response<SheetResponse>
+
     @POST("sheets/me/{date}/entries")
     suspend fun createEntry(
         @Path("date") date: String,
         @Body body: EntryCreate
     ): Response<EntryResponse>
 
+    @PATCH("entries/me/{id}")
+    suspend fun updateEntry(
+        @Path("id") id: Int,
+        @Body body: EntryUpdate
+    ): Response<EntryResponse>
+
     @DELETE("entries/me/{id}")
     suspend fun deleteEntry(@Path("id") id: Int): Response<Unit>
+
+    @GET("advice")
+    suspend fun getAdvice(@Query("target_date") targetDate: String? = null): Response<RecommendationsResponseDto>
 
     @GET("sync/me")
     suspend fun getSync(): Response<SyncResponse>

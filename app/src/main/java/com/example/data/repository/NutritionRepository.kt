@@ -6,7 +6,9 @@ import com.example.data.db.DailyGoalsEntity
 import com.example.data.db.DailyStepEntity
 import com.example.data.db.FavoriteProductEntity
 import com.example.data.db.LoggedFoodEntity
+import com.example.data.db.WaterEntryEntity
 import com.example.data.db.WaterLogEntity
+import com.example.data.db.WeightEntryEntity
 import com.example.data.db.WorkoutEntity
 import com.example.data.model.DailyGoals
 import com.example.data.model.DailyNutrientStats
@@ -14,6 +16,8 @@ import com.example.data.model.FoodProduct
 import com.example.data.model.LoggedFood
 import com.example.data.model.MealType
 import com.example.data.model.StepActivityStats
+import com.example.data.model.WaterDrinkEntry
+import com.example.data.model.WeightEntry
 import com.example.data.model.Workout
 import com.example.data.model.DayStatsSummary
 import com.example.data.model.WeeklyAnalytics
@@ -25,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 class NutritionRepository(private val database: AppDatabase) {
@@ -98,7 +103,7 @@ class NutritionRepository(private val database: AppDatabase) {
 
     fun getWeeklyAnalytics(endDateStr: String): Flow<WeeklyAnalytics> {
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val dayNameFormat = SimpleDateFormat("EE", Locale("ru"))
+        val dayNameFormat = SimpleDateFormat("EE", Locale.forLanguageTag("ru"))
         val cal = Calendar.getInstance()
         val parsedDate = try { sdf.parse(endDateStr) ?: Date() } catch (e: Exception) { Date() }
         cal.time = parsedDate
@@ -184,12 +189,110 @@ class NutritionRepository(private val database: AppDatabase) {
         dao.insertLoggedFood(LoggedFoodEntity.fromDomain(food))
     }
 
+    suspend fun updateLoggedFoodReturningServerId(food: LoggedFood): Int? = withContext(Dispatchers.IO) {
+        val existing = dao.getLoggedFoodById(food.id)
+        val updated = LoggedFoodEntity.fromDomain(food).copy(
+            serverEntryId = existing?.serverEntryId,
+            isSynced = existing?.isSynced ?: false
+        )
+        dao.updateLoggedFood(updated)
+        existing?.serverEntryId
+    }
+
     suspend fun deleteLoggedFood(id: Long) = withContext(Dispatchers.IO) {
         dao.deleteLoggedFoodById(id)
     }
 
+    suspend fun deleteLoggedFoodReturningServerId(id: Long): Int? = withContext(Dispatchers.IO) {
+        val serverId = dao.getLoggedFoodById(id)?.serverEntryId
+        dao.deleteLoggedFoodById(id)
+        serverId
+    }
+
+    fun getWaterEntriesForDate(date: String): Flow<List<WaterDrinkEntry>> {
+        return dao.getWaterEntriesForDate(date).map { list ->
+            list.map { e ->
+                WaterDrinkEntry(
+                    id = e.id,
+                    date = e.date,
+                    amountMl = e.amountMl,
+                    timestamp = e.timestamp,
+                    serverEntryId = e.serverEntryId
+                )
+            }
+        }
+    }
+
     suspend fun updateWater(date: String, newAmountMl: Int) = withContext(Dispatchers.IO) {
-        dao.setWaterLog(WaterLogEntity(date = date, amountMl = newAmountMl.coerceAtLeast(0)))
+        val existing = dao.getWaterLogForDate(date).firstOrNull()
+        val prevAmount = existing?.amountMl ?: 0
+        val existingSynced = existing?.syncedAmountMl ?: 0
+        val clamped = newAmountMl.coerceAtLeast(0)
+        val delta = clamped - prevAmount
+        if (delta > 0) {
+            dao.insertWaterEntry(
+                WaterEntryEntity(
+                    date = date,
+                    amountMl = delta,
+                    timestamp = System.currentTimeMillis()
+                )
+            )
+        } else if (delta < 0) {
+            var toSubtract = -delta
+            val entries = dao.getWaterEntriesForDateList(date)
+            for (item in entries) {
+                if (toSubtract <= 0) break
+                if (item.amountMl <= toSubtract) {
+                    dao.deleteWaterEntryById(item.id)
+                    toSubtract -= item.amountMl
+                } else {
+                    dao.insertWaterEntry(item.copy(amountMl = item.amountMl - toSubtract))
+                    toSubtract = 0
+                }
+            }
+        }
+        dao.setWaterLog(
+            WaterLogEntity(
+                date = date,
+                amountMl = clamped,
+                syncedAmountMl = minOf(existingSynced, clamped)
+            )
+        )
+    }
+
+    suspend fun deleteWaterEntryReturningServerId(entryId: Long): Pair<String, Int?>? = withContext(Dispatchers.IO) {
+        val entry = dao.getWaterEntryById(entryId) ?: return@withContext null
+        dao.deleteWaterEntryById(entryId)
+        val remaining = dao.getWaterEntriesForDateList(entry.date).sumOf { it.amountMl }.coerceAtLeast(0)
+        val existingLog = dao.getWaterLogForDate(entry.date).firstOrNull()
+        val synced = minOf(existingLog?.syncedAmountMl ?: 0, remaining)
+        dao.setWaterLog(WaterLogEntity(date = entry.date, amountMl = remaining, syncedAmountMl = synced))
+        entry.date to entry.serverEntryId
+    }
+
+    // Weight Logs
+    fun getAllWeightEntries(): Flow<List<WeightEntry>> {
+        return dao.getAllWeightLogs().map { list ->
+            list.map { w ->
+                WeightEntry(
+                    date = w.date,
+                    weightKg = w.weightKg,
+                    timestamp = w.timestamp,
+                    isSynced = w.isSynced
+                )
+            }
+        }
+    }
+
+    suspend fun saveWeightEntry(date: String, weightKg: Float, isSynced: Boolean = false) = withContext(Dispatchers.IO) {
+        dao.upsertWeightLog(
+            WeightEntryEntity(
+                date = date,
+                weightKg = weightKg,
+                timestamp = System.currentTimeMillis(),
+                isSynced = isSynced
+            )
+        )
     }
 
     suspend fun updateGoals(goals: DailyGoals) = withContext(Dispatchers.IO) {
@@ -202,34 +305,55 @@ class NutritionRepository(private val database: AppDatabase) {
     }
 
     suspend fun searchProducts(query: String, favoriteIds: Set<String> = emptySet()): List<FoodProduct> = withContext(Dispatchers.IO) {
-        val customMatches = if (query.isNotBlank()) {
-            dao.searchCustomProducts(query).map { it.toDomain() }
-        } else {
-            emptyList()
-        }
+        val escapedQuery = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        val userProducts = dao.getUserCustomProductsList()
+            .filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
+            .map { it.toDomain() }
+
+        val catalogMatches = dao.searchCustomProducts(escapedQuery).map { it.toDomain() }
         val defaultMatches = DefaultFoodDatabase.search(query)
 
-        val seen = mutableSetOf<String>()
+        val seenKeys = mutableSetOf<String>()
         val result = mutableListOf<FoodProduct>()
 
-        (customMatches + defaultMatches).forEach { prod ->
-            val key = prod.id
+        (userProducts + catalogMatches + defaultMatches).forEach { prod ->
+            val key = prod.id.ifBlank { prod.name.lowercase() }
             val isFav = favoriteIds.contains(prod.id)
             val enrichedProd = prod.copy(isFavorite = isFav)
 
-            if (key.isNotBlank() && seen.add(key)) {
-                result.add(enrichedProd)
-            } else if (key.isBlank()) {
+            if (seenKeys.add(key)) {
                 result.add(enrichedProd)
             }
         }
 
-        // Sort: favorites first, then by name
-        result.sortedWith(compareByDescending<FoodProduct> { it.isFavorite }.thenBy { it.name })
+        // Sort: favorites first, then user products, then by name
+        result.sortedWith(
+            compareByDescending<FoodProduct> { it.isFavorite }
+                .thenByDescending { it.category == "Мои продукты" }
+                .thenBy { it.name }
+        )
     }
 
     suspend fun saveCustomProduct(product: FoodProduct): Long = withContext(Dispatchers.IO) {
-        dao.insertCustomProduct(CustomProductEntity.fromDomain(product))
+        val existingId = product.id.toLongOrNull()
+        val existing = existingId?.let { dao.getCustomProductById(it) }
+        val entity = CustomProductEntity.fromDomain(product).copy(
+            isBaseCatalog = existing?.isBaseCatalog ?: false,
+            serverProductId = existing?.serverProductId,
+            isSynced = if (existing != null) false else false
+        )
+        dao.insertCustomProduct(entity)
+    }
+
+    suspend fun getCustomProductServerId(productId: Long): Int? = withContext(Dispatchers.IO) {
+        dao.getCustomProductById(productId)?.serverProductId
+    }
+
+    suspend fun deleteCustomProductReturningServerId(productId: Long): Int? = withContext(Dispatchers.IO) {
+        val serverId = dao.getCustomProductById(productId)?.serverProductId
+        dao.deleteCustomProductById(productId)
+        dao.removeFavoriteProduct(productId.toString())
+        serverId
     }
 
     fun getAllCustomProducts(): Flow<List<CustomProductEntity>> = dao.getAllCustomProducts()
@@ -237,11 +361,13 @@ class NutritionRepository(private val database: AppDatabase) {
     // Favorites
     fun getFavoriteProductIds(): Flow<List<String>> = dao.getAllFavoriteProductIds()
 
-    suspend fun toggleFavorite(productId: String) = withContext(Dispatchers.IO) {
+    suspend fun toggleFavorite(productId: String): Boolean = withContext(Dispatchers.IO) {
         if (dao.isProductFavorite(productId)) {
             dao.removeFavoriteProduct(productId)
+            false
         } else {
             dao.addFavoriteProduct(FavoriteProductEntity(productId))
+            true
         }
     }
 

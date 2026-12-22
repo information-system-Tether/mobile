@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -130,6 +131,7 @@ fun ActiveWorkoutSessionDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
                     title = {
@@ -158,7 +160,8 @@ fun ActiveWorkoutSessionDialog(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.background
                     )
                 )
             },
@@ -171,6 +174,7 @@ fun ActiveWorkoutSessionDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .navigationBarsPadding()
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -527,7 +531,7 @@ private fun ExerciseSessionCard(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("+ Добавить подход", style = MaterialTheme.typography.labelMedium)
+                Text("Добавить подход", style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -578,15 +582,21 @@ private fun SetRowItem(
                     onClick = { showKindMenu = true },
                     shape = RoundedCornerShape(8.dp),
                     color = when (set.kind) {
-                        SetKind.WARMUP -> Color(0xFFF59E0B).copy(alpha = 0.2f)
-                        SetKind.DROP_SET -> Color(0xFF8B5CF6).copy(alpha = 0.2f)
-                        SetKind.FAILURE -> Color(0xFFEF4444).copy(alpha = 0.2f)
+                        SetKind.WARMUP -> MaterialTheme.colorScheme.tertiaryContainer
+                        SetKind.DROP_SET -> MaterialTheme.colorScheme.secondaryContainer
+                        SetKind.FAILURE -> MaterialTheme.colorScheme.errorContainer
                         SetKind.NORMAL -> MaterialTheme.colorScheme.surfaceVariant
                     }
                 ) {
                     Text(
                         text = set.kind.displayNameRu,
                         style = MaterialTheme.typography.labelSmall,
+                        color = when (set.kind) {
+                            SetKind.WARMUP -> MaterialTheme.colorScheme.onTertiaryContainer
+                            SetKind.DROP_SET -> MaterialTheme.colorScheme.onSecondaryContainer
+                            SetKind.FAILURE -> MaterialTheme.colorScheme.onErrorContainer
+                            SetKind.NORMAL -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         maxLines = 1,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
@@ -599,7 +609,7 @@ private fun SetRowItem(
                     expanded = showKindMenu,
                     onDismissRequest = { showKindMenu = false }
                 ) {
-                    SetKind.values().forEach { kind ->
+                    SetKind.entries.forEach { kind ->
                         DropdownMenuItem(
                             text = { Text(kind.displayNameRu) },
                             onClick = {
@@ -680,7 +690,7 @@ private fun SetRowItem(
                 onClick = { onUpdate(set.copy(isCompleted = !set.isCompleted)) },
                 shape = RoundedCornerShape(8.dp),
                 color = if (set.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (set.isCompleted) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                contentColor = if (set.isCompleted) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(36.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -718,9 +728,14 @@ fun ExercisePickerModal(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
                     title = { Text("Выбор упражнения") },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.background
+                    ),
                     actions = {
                         IconButton(onClick = onDismiss) {
                             Icon(Icons.Default.Close, contentDescription = "Закрыть")
@@ -743,7 +758,7 @@ fun ExercisePickerModal(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        label = { Text("Поиск упражнения...") },
+                        placeholder = { Text("Поиск упражнения", maxLines = 1) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp)
@@ -796,7 +811,7 @@ fun ExercisePickerModal(
                             label = { Text("Все", maxLines = 1) }
                         )
                     }
-                    items(MuscleGroup.values()) { mg ->
+                    items(MuscleGroup.entries) { mg ->
                         FilterChip(
                             selected = selectedMuscle == mg,
                             onClick = { selectedMuscle = if (selectedMuscle == mg) null else mg },

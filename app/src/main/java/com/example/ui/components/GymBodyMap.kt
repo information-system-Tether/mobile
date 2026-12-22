@@ -5,7 +5,6 @@ import android.graphics.RectF
 import android.graphics.Region
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,7 +28,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.PathParser
 import com.example.data.model.MuscleGroup
-import com.example.ui.theme.PrimaryGreen
+import com.example.ui.theme.LocalTetherDarkTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -161,7 +160,7 @@ fun GymBodyMap(
 ) {
     val context = LocalContext.current
     var bodyData by remember { mutableStateOf<GymManeBodyData?>(null) }
-    val isDark = isSystemInDarkTheme()
+    val isDark = LocalTetherDarkTheme.current
 
     LaunchedEffect(Unit) {
         bodyData = GymManeBodyData.get(context)
@@ -177,6 +176,7 @@ fun GymBodyMap(
     val bodyBaseLiteColor = if (isDark) Color(0xFF343E36) else Color(0xFFD3DED4)
     val idleMuscleColor = if (isDark) Color(0xFF3E4B41) else Color(0xFFC3D2C5)
     val outlineColor = MaterialTheme.colorScheme.onSurface
+    val selectedColor = MaterialTheme.colorScheme.primary
 
     val ramp = (if (isDark) heatRampsDark else heatRampsLight)[heatTone] ?: heatRampsDark["green"]!!
 
@@ -250,7 +250,7 @@ fun GymBodyMap(
                     val isSelected = (selectedGymId == mId)
 
                     val color = when {
-                        isSelected -> PrimaryGreen
+                        isSelected -> selectedColor
                         muscleIntensity != null && mg != null -> {
                             val intensity = muscleIntensity[mg] ?: 0f
                             if (intensity <= 0.05f) {
